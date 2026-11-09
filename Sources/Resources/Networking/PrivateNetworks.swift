@@ -106,6 +106,8 @@ public extension Exoscale {
     }
 
     /// Private networks: layer 2 networks between instances in a zone.
+    ///
+    /// Exoscale deprecates private networks in favor of VPCs; see ``Exoscale/vpcs``.
     struct PrivateNetworks: Sendable {
         let client: HTTPClient
 

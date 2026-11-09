@@ -608,7 +608,7 @@
           },
           "source": {
             "default": "exoscale-kms",
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -671,7 +671,7 @@
             "$ref": "#/components/schemas/key-rotation-config"
           },
           "source": {
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -2561,11 +2561,9 @@
       },
       "dbaas-pg-target-versions": {
         "enum": [
-          "14",
           "17",
           "15",
           "18",
-          "13",
           "16"
         ],
         "type": "string"
@@ -5198,6 +5196,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "duration-seconds": {
+            "type": "number"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -5219,8 +5220,20 @@
             },
             "type": "array"
           },
+          "source-mysql-version": {
+            "type": "string"
+          },
+          "source-pg-version": {
+            "type": "string"
+          },
           "success": {
             "type": "boolean"
+          },
+          "target-mysql-version": {
+            "type": "string"
+          },
+          "target-pg-version": {
+            "type": "string"
           },
           "task-type": {
             "type": "string"
@@ -5977,7 +5990,6 @@
       },
       "enum-pg-variant": {
         "enum": [
-          "timescale",
           "aiven"
         ],
         "type": "string"
@@ -6604,7 +6616,7 @@
             "$ref": "#/components/schemas/key-rotation-config"
           },
           "source": {
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -7628,10 +7640,12 @@
           "expunging",
           "starting",
           "destroying",
+          "resetting",
           "running",
           "stopping",
           "stopped",
           "migrating",
+          "rebooting",
           "error",
           "destroyed"
         ],
@@ -9749,6 +9763,31 @@
             "title": "Opensearch ISM History Settings",
             "type": "object"
           },
+          "knn_cache_item_expiry_enabled": {
+            "description": "Enable or disable removing KNN graphs from the cache when they are idle. Disabled by default.",
+            "example": true,
+            "nullable": true,
+            "title": "knn.cache.item.expiry.enabled",
+            "type": "boolean"
+          },
+          "knn_cache_item_expiry_minutes": {
+            "description": "If enabled, the amount of time in minutes a KNN graph can be idle in the cache before being evicted.",
+            "example": 180,
+            "maximum": 10080,
+            "minimum": 1,
+            "nullable": true,
+            "title": "knn.cache.item.expiry.minutes",
+            "type": "integer"
+          },
+          "knn_circuit_breaker_unset_percentage": {
+            "description": "The native memory usage, as a percentage below the KNN memory circuit breaker limit, at which a tripped circuit breaker resets. Defaults to 5%.",
+            "example": 5,
+            "maximum": 100,
+            "minimum": 0,
+            "nullable": true,
+            "title": "knn.circuit_breaker.unset.percentage",
+            "type": "number"
+          },
           "knn_memory_circuit_breaker_enabled": {
             "description": "Enable or disable KNN memory circuit breaker. Defaults to true.",
             "example": true,
@@ -9756,20 +9795,45 @@
             "type": "boolean"
           },
           "knn_memory_circuit_breaker_limit": {
-            "description": "Maximum amount of memory that can be used for KNN index. Defaults to 50% of the JVM heap size.",
+            "description": "Maximum amount of memory in percentage that can be used for the KNN index. Defaults to 50% of the JVM heap size. 0 is used to set it to null which can be used to invalidate caches.",
             "example": 50,
             "maximum": 100,
-            "minimum": 3,
+            "minimum": 0,
             "title": "knn.memory.circuit_breaker.limit",
             "type": "integer"
           },
           "ml-commons": {
             "additionalProperties": false,
             "properties": {
+              "ml_commons_connector_access_control_enabled": {
+                "description": "When set to true, the setting allows admins to control access and permissions to the connector API using backend_roles. Defaults to false.",
+                "example": false,
+                "title": "plugins.ml_commons.connector_access_control_enabled",
+                "type": "boolean"
+              },
+              "ml_commons_max_model_on_node": {
+                "description": "Maximum number of ML models that can be deployed on a single ML node. Defaults to 10.",
+                "example": 10,
+                "minimum": 1,
+                "title": "plugins.ml_commons.max_model_on_node",
+                "type": "integer"
+              },
               "ml_commons_model_access_control_enabled": {
                 "description": "Enable or disable model access control for ML Commons. When enabled, access to ML models is controlled by security permissions. Defaults to false.",
                 "example": false,
                 "title": "plugins.ml_commons.model_access_control.enabled",
+                "type": "boolean"
+              },
+              "ml_commons_model_auto_deploy_enable": {
+                "description": "For externally hosted models only: automatically deploy a model on its first predict request instead of requiring an explicit deploy call first. Defaults to true.",
+                "example": true,
+                "title": "plugins.ml_commons.model_auto_deploy.enable",
+                "type": "boolean"
+              },
+              "ml_commons_model_auto_redeploy_enable": {
+                "description": "Automatically redeploy deployed or partially deployed models after ML nodes rejoin the cluster, e.g. after a node replacement. Defaults to true.",
+                "example": true,
+                "title": "plugins.ml_commons.model_auto_redeploy.enable",
                 "type": "boolean"
               },
               "ml_commons_native_memory_threshold": {
@@ -9785,6 +9849,18 @@
                 "example": false,
                 "title": "plugins.ml_commons.only_run_on_ml_node",
                 "type": "boolean"
+              },
+              "ml_commons_trusted_connector_endpoints_regex": {
+                "description": "Adds the trusted endpoints to the cluster settings. Supports Java regex expressions.",
+                "items": {
+                  "example": "^https://api\\.example\\.com/.*$",
+                  "maxLength": 261,
+                  "title": "An URL endpoint pattern.",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "title": "plugins.ml_commons.trusted_connector_endpoints_regex",
+                "type": "array"
               }
             },
             "title": "ML Commons settings",
@@ -10114,6 +10190,22 @@
             },
             "title": "Search Backpressure Settings",
             "type": "object"
+          },
+          "search_cancel_after_time_interval": {
+            "description": "Hard limit for search requests. When it is reached, the search task is cancelled and the request fails. OpenSearch default value is used when this is not defined.",
+            "example": "5m",
+            "nullable": true,
+            "pattern": "^\\d+\\s*(?:[dhms]|ms|micros|nanos)$",
+            "title": "search.cancel_after_time_interval",
+            "type": "string"
+          },
+          "search_default_search_timeout": {
+            "description": "Soft timeout for search requests that don't set their own timeout. When it is reached, the search returns partial results with `timed_out: true`, and the search task keeps running unless it is cancelled. OpenSearch default value is used when this is not defined.",
+            "example": "30s",
+            "nullable": true,
+            "pattern": "^\\d+\\s*(?:[dhms]|ms|micros|nanos)$",
+            "title": "search.default_search_timeout",
+            "type": "string"
           },
           "search_max_buckets": {
             "description": "Maximum number of aggregation buckets allowed in a single response. OpenSearch default value is used when this is not defined.",
@@ -11300,7 +11392,7 @@
             "type": "string"
           },
           "metadata-json": {
-            "description": "Base64-encoded raw successful AWS GetHealthStatus JSON metadata.",
+            "description": "Base64-encoded documented fields of the successful AWS GetHealthStatus JSON metadata.",
             "format": "byte",
             "type": "string"
           },
@@ -11326,7 +11418,7 @@
             "$ref": "#/components/schemas/key-store-proxy-auth"
           },
           "endpoint": {
-            "description": "Public URL used to route communication to the customer-managed XKS proxy.",
+            "description": "Public URL used to route communication to the customer-managed XKS proxy. Its host must resolve to a public IP address.",
             "format": "uri",
             "type": "string"
           }
@@ -11785,7 +11877,7 @@
             "$ref": "#/components/schemas/key-rotation-config"
           },
           "source": {
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -11925,21 +12017,18 @@
         "description": "Route",
         "properties": {
           "description": {
-            "description": "Route description",
             "maxLength": 4096,
             "type": "string"
           },
           "destination": {
-            "description": "Route destination CIDR",
+            "description": "The CIDR used to match on which packets the routing rule should be applied",
             "type": "string"
           },
           "id": {
-            "description": "Route ID",
             "format": "uuid",
             "type": "string"
           },
           "kind": {
-            "description": "Route kind",
             "enum": [
               "Subnet",
               "Vpc"
@@ -11947,7 +12036,7 @@
             "type": "string"
           },
           "target": {
-            "description": "Route target",
+            "description": "Where the packets should be sent to",
             "type": "string"
           }
         },
@@ -11957,14 +12046,14 @@
         "description": "Subnet",
         "properties": {
           "address-space": {
-            "description": "Subnet address space",
+            "description": "Whether the subnet is private or public",
             "enum": [
               "private"
             ],
             "type": "string"
           },
           "addressfamily": {
-            "description": "Subnet address family",
+            "description": "Whether the subnet supports IPv4 and/or IPv6",
             "enum": [
               "inet4",
               "dual"
@@ -11972,17 +12061,14 @@
             "type": "string"
           },
           "created-at": {
-            "description": "Subnet creation date",
             "format": "date-time",
             "type": "string"
           },
           "description": {
-            "description": "Subnet description",
             "maxLength": 4096,
             "type": "string"
           },
           "id": {
-            "description": "Subnet ID",
             "format": "uuid",
             "type": "string"
           },
@@ -11991,11 +12077,9 @@
             "type": "string"
           },
           "labels": {
-            "$ref": "#/components/schemas/labels",
-            "description": "Resource labels"
+            "$ref": "#/components/schemas/labels"
           },
           "name": {
-            "description": "Subnet name",
             "maxLength": 255,
             "minLength": 1,
             "type": "string"
@@ -12007,7 +12091,6 @@
         "description": "VPC",
         "properties": {
           "created-at": {
-            "description": "VPC creation date",
             "format": "date-time",
             "type": "string"
           },
@@ -12016,25 +12099,20 @@
             "type": "boolean"
           },
           "description": {
-            "description": "VPC description",
             "maxLength": 4096,
             "type": "string"
           },
           "dhcp-options": {
-            "$ref": "#/components/schemas/vpc-dhcp-options",
-            "description": "DHCP options"
+            "$ref": "#/components/schemas/vpc-dhcp-options"
           },
           "id": {
-            "description": "VPC ID",
             "format": "uuid",
             "type": "string"
           },
           "labels": {
-            "$ref": "#/components/schemas/labels",
-            "description": "Resource labels"
+            "$ref": "#/components/schemas/labels"
           },
           "name": {
-            "description": "VPC name",
             "maxLength": 255,
             "minLength": 1,
             "type": "string"
@@ -12175,6 +12253,18 @@
             "$ref": "#/components/schemas/instance-pool",
             "description": "Instance Pool to forward network traffic to"
           },
+          "instances": {
+            "description": "Instances the network traffic is forwarded to, from the instance pool and the label selector",
+            "items": {
+              "$ref": "#/components/schemas/load-balancer-service-instance"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "label-selector": {
+            "$ref": "#/components/schemas/load-balancer-service-label-selector",
+            "description": "Label selector of the instances to forward network traffic to"
+          },
           "name": {
             "description": "Load Balancer Service name",
             "maxLength": 255,
@@ -12288,6 +12378,43 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "load-balancer-service-instance": {
+        "description": "Instance the network traffic is forwarded to",
+        "properties": {
+          "healthcheck-status": {
+            "description": "Status of the instance's healthcheck",
+            "enum": [
+              "failure",
+              "success"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "Instance ID",
+            "format": "uuid",
+            "type": "string"
+          },
+          "public-ip": {
+            "description": "Instance IP the network traffic is forwarded to",
+            "format": "ip",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "load-balancer-service-label-selector": {
+        "description": "Label selector: the instances carrying all of its labels are backends",
+        "properties": {
+          "labels": {
+            "$ref": "#/components/schemas/labels",
+            "description": "Labels an instance must all carry"
+          }
+        },
+        "required": [
+          "labels"
+        ],
         "type": "object"
       },
       "manager": {
@@ -13062,21 +13189,18 @@
         "description": "Route",
         "properties": {
           "description": {
-            "description": "Route description",
             "maxLength": 4096,
             "type": "string"
           },
           "destination": {
-            "description": "Route destination CIDR",
+            "description": "The CIDR used to match on which packets the routing rule should be applied",
             "type": "string"
           },
           "id": {
-            "description": "Route ID",
             "format": "uuid",
             "type": "string"
           },
           "kind": {
-            "description": "Route kind",
             "enum": [
               "Subnet",
               "Vpc"
@@ -13084,7 +13208,7 @@
             "type": "string"
           },
           "target": {
-            "description": "Route target",
+            "description": "Where the packets should be sent to",
             "type": "string"
           }
         },
@@ -13330,6 +13454,9 @@
               "RSASSA_PSS_SHA_256",
               "RSASSA_PSS_SHA_384",
               "RSASSA_PSS_SHA_512",
+              "RSASSA_PKCS1_V1_5_SHA_256",
+              "RSASSA_PKCS1_V1_5_SHA_384",
+              "RSASSA_PKCS1_V1_5_SHA_512",
               "ECDSA_SHA_256",
               "ECDSA_SHA_384",
               "ECDSA_SHA_512",
@@ -13648,6 +13775,12 @@
             },
             "type": "array"
           },
+          "name": {
+            "description": "Cluster and context name in the generated Kubeconfig (default: cluster ID)",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
           "ttl": {
             "description": "Validity in seconds of the Kubeconfig user certificate (default: 30 days)",
             "exclusiveMinimum": true,
@@ -13762,6 +13895,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "nvidia-dra-driver": {
+            "description": "Expose the GPUs with the NVIDIA DRA driver instead of the NVIDIA device plugin. Requires a GPU instance type and Kubernetes 1.34 or greater.",
+            "type": "boolean"
+          },
           "nvidia-mig-profiles": {
             "$ref": "#/components/schemas/nvidia-mig-profiles",
             "description": "Nvidia MIG Profiles"
@@ -13823,6 +13960,15 @@
             "description": "Nodepool Instance template",
             "readOnly": true
           },
+          "template-selection": {
+            "description": "Nodepool template selection:\n\n* `auto`: the latest template of the Nodepool Kubernetes version and variant;\n* `pinned`: the template set at creation or with `update-sks-nodepool`.",
+            "enum": [
+              "pinned",
+              "auto"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
           "version": {
             "description": "Nodepool version",
             "readOnly": true,
@@ -13865,6 +14011,34 @@
       "sks-nodepool-taints": {
         "additionalProperties": {
           "$ref": "#/components/schemas/sks-nodepool-taint"
+        },
+        "type": "object"
+      },
+      "sks-nodepool-template": {
+        "description": "SKS Nodepool template",
+        "properties": {
+          "created-at": {
+            "description": "Template registration date",
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "description": "Template ID",
+            "format": "uuid",
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Template name",
+            "readOnly": true,
+            "type": "string"
+          },
+          "variant": {
+            "description": "Template variant: standard | nvidia",
+            "readOnly": true,
+            "type": "string"
+          }
         },
         "type": "object"
       },
@@ -14086,14 +14260,14 @@
         "description": "Subnet",
         "properties": {
           "address-space": {
-            "description": "Subnet address space",
+            "description": "Whether the subnet is private or public",
             "enum": [
               "private"
             ],
             "type": "string"
           },
           "addressfamily": {
-            "description": "Subnet address family",
+            "description": "Whether the subnet support IPv4 and/or IPv6",
             "enum": [
               "inet4",
               "dual"
@@ -14101,17 +14275,14 @@
             "type": "string"
           },
           "created-at": {
-            "description": "Subnet creation date",
             "format": "date-time",
             "type": "string"
           },
           "description": {
-            "description": "Subnet description",
             "maxLength": 4096,
             "type": "string"
           },
           "id": {
-            "description": "Subnet ID",
             "format": "uuid",
             "type": "string"
           },
@@ -14121,17 +14292,15 @@
               "description": "Subnet attachments",
               "properties": {
                 "id": {
-                  "description": "Instance uuid",
                   "format": "uuid",
                   "type": "string"
                 },
                 "ipv4": {
-                  "description": "Instance Ipv4 address",
+                  "description": "The ipv4 associated with the instance in this subnet",
                   "format": "ipv4",
                   "type": "string"
                 },
                 "name": {
-                  "description": "Instance name",
                   "type": "string"
                 }
               },
@@ -14144,11 +14313,9 @@
             "type": "string"
           },
           "labels": {
-            "$ref": "#/components/schemas/labels",
-            "description": "Resource labels"
+            "$ref": "#/components/schemas/labels"
           },
           "name": {
-            "description": "Subnet name",
             "maxLength": 255,
             "minLength": 1,
             "type": "string"
@@ -14377,7 +14544,7 @@
             "$ref": "#/components/schemas/key-store-proxy-auth"
           },
           "endpoint": {
-            "description": "New public URL used to route communication to the customer-managed XKS proxy.",
+            "description": "New public URL used to route communication to the customer-managed XKS proxy. Its host must resolve to a public IP address.",
             "format": "uri",
             "type": "string"
           }
@@ -14466,6 +14633,9 @@
               "RSASSA_PSS_SHA_256",
               "RSASSA_PSS_SHA_384",
               "RSASSA_PSS_SHA_512",
+              "RSASSA_PKCS1_V1_5_SHA_256",
+              "RSASSA_PKCS1_V1_5_SHA_384",
+              "RSASSA_PKCS1_V1_5_SHA_512",
               "ECDSA_SHA_256",
               "ECDSA_SHA_384",
               "ECDSA_SHA_512",
@@ -14510,7 +14680,6 @@
         "description": "VPC",
         "properties": {
           "created-at": {
-            "description": "VPC creation date",
             "format": "date-time",
             "type": "string"
           },
@@ -14519,25 +14688,20 @@
             "type": "boolean"
           },
           "description": {
-            "description": "VPC description",
             "maxLength": 4096,
             "type": "string"
           },
           "dhcp-options": {
-            "$ref": "#/components/schemas/vpc-dhcp-options",
-            "description": "DHCP options"
+            "$ref": "#/components/schemas/vpc-dhcp-options"
           },
           "id": {
-            "description": "VPC ID",
             "format": "uuid",
             "type": "string"
           },
           "labels": {
-            "$ref": "#/components/schemas/labels",
-            "description": "Resource labels"
+            "$ref": "#/components/schemas/labels"
           },
           "name": {
-            "description": "VPC name",
             "maxLength": 255,
             "minLength": 1,
             "type": "string"
@@ -14549,7 +14713,6 @@
         "description": "VPC DHCP options",
         "properties": {
           "dns-servers": {
-            "description": "DNS Servers",
             "items": {
               "format": "ipv4",
               "type": "string"
@@ -14564,7 +14727,6 @@
             "type": "array"
           },
           "ntp-servers": {
-            "description": "NTP Servers",
             "items": {
               "format": "ipv4",
               "type": "string"
@@ -14575,16 +14737,17 @@
         "type": "object"
       },
       "xks-key": {
+        "description": "[BETA] External key store reference of a KMS Key with source `external-key-store`.",
         "properties": {
           "external-key-id": {
-            "description": "The identifier of the key as known to the external key store, used to reference the key material outside of Exoscale.",
+            "description": "[BETA] The identifier of the key as known to the external key store, used to reference the key material outside of Exoscale.",
             "maxLength": 128,
             "minLength": 1,
             "pattern": "^[a-zA-Z0-9_.-]+$",
             "type": "string"
           },
           "xks-id": {
-            "description": "The Exoscale-generated id of the external key store resource that this key is associated with.",
+            "description": "[BETA] The Exoscale-generated id of the external key store resource that this key is associated with.",
             "format": "uuid",
             "type": "string"
           }
@@ -14596,13 +14759,14 @@
         "type": "object"
       },
       "xks-proxy-error-detail": {
+        "description": "[BETA] Error reported by the customer-managed XKS proxy of an external key store.",
         "properties": {
           "error-message": {
-            "description": "Optional bounded XKS proxy `errorMessage`.",
+            "description": "[BETA] Optional bounded XKS proxy `errorMessage`.",
             "type": "string"
           },
           "error-name": {
-            "description": "XKS proxy `errorName` from a valid proxy error envelope.",
+            "description": "[BETA] XKS proxy `errorName` from a valid proxy error envelope.",
             "type": "string"
           }
         },
@@ -16678,6 +16842,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -16784,6 +16949,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -18391,6 +18557,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -18487,6 +18654,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -19049,6 +19217,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "kafka-connect-enabled": {
@@ -19188,6 +19357,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "kafka-connect-enabled": {
@@ -19931,6 +20101,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -20128,6 +20299,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -20442,6 +20614,59 @@
           }
         },
         "summary": "Delete a DBaaS MySQL database",
+        "tags": [
+          "dbaas"
+        ]
+      }
+    },
+    "/dbaas-mysql/{service-name}/upgrade-check": {
+      "post": {
+        "description": "Check whether you can upgrade MySQL service to a newer version",
+        "operationId": "create-dbaas-mysql-upgrade-check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service-name",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/dbaas-service-name"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "target-version": {
+                    "description": "Target version for upgrade",
+                    "maxLength": 32,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "target-version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dbaas-task"
+                }
+              }
+            },
+            "description": "200"
+          }
+        },
+        "summary": "",
         "tags": [
           "dbaas"
         ]
@@ -20795,6 +21020,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "keep-index-refresh-interval": {
@@ -21006,6 +21232,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "keep-index-refresh-interval": {
@@ -21570,6 +21797,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -21799,6 +22027,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -23535,6 +23764,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -23631,6 +23861,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -23862,6 +24093,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -24025,6 +24257,7 @@
                     "items": {
                       "type": "string"
                     },
+                    "nullable": true,
                     "type": "array"
                   },
                   "maintenance": {
@@ -26319,7 +26552,7 @@
                     "type": "boolean"
                   },
                   "ipv6-enabled": {
-                    "description": "Enable IPv6. DEPRECATED: use `public-ip-assignments`.",
+                    "description": "Enable IPv6. DEPRECATED: use `public-ip-assignment`.",
                     "type": "boolean"
                   },
                   "labels": {
@@ -28165,7 +28398,7 @@
                 }
               }
             },
-            "description": "Errors\n\nName Conflict: The request was rejected because a key with the same name already exists in the target zone.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
+            "description": "Errors\n\nName Conflict: The request was rejected because a key with the same name already exists in the target zone.\n\n[BETA] Key Store Not Found: The request was rejected because the specified external key store could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the specified external key store is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed, or because the external key is not enabled or does not support encrypt and decrypt.\n\n[BETA] Key Store State Changed: The request was rejected because the external key store was modified concurrently while the key was being created. The request can be retried.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
           }
         },
         "summary": "Create KMS Key",
@@ -28304,7 +28537,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nInvalid Ciphertext: The request was rejected because the ciphertext is malformed, was not produced by the specified KMS Key, or could not be authenticated (for example, because of a mismatched encryption context).\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
           }
         },
         "summary": "Decrypt",
@@ -28539,7 +28772,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
           }
         },
         "summary": "Encrypt",
@@ -28592,7 +28825,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is only allowed on symmetric keys with usage \"encrypt-decrypt\".\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is only allowed on symmetric keys with usage \"encrypt-decrypt\".\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
           }
         },
         "summary": "Generate Data Encryption Key",
@@ -28731,7 +28964,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nNot on Default: The request was rejected because the operation is not allowed on the default key.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nKey Family Mismatch: The request was rejected because the source and destination keys do not belong to the same key family.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nNot on Default: The request was rejected because the operation is not allowed on the default key.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nKey Family Mismatch: The request was rejected because the source and destination keys do not belong to the same key family.\n\nInvalid Ciphertext: The request was rejected because the source ciphertext is malformed, was not produced by the source KMS Key, or could not be authenticated (for example, because of a mismatched encryption context).\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the source or destination KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the source or destination KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
           }
         },
         "summary": "Re-encrypt",
@@ -29273,7 +29506,11 @@
                   },
                   "instance-pool": {
                     "$ref": "#/components/schemas/instance-pool",
-                    "description": "Instance Pool to forward traffic to"
+                    "description": "Instance Pool to forward traffic to. A service requires an instance-pool, a label-selector, or both"
+                  },
+                  "label-selector": {
+                    "$ref": "#/components/schemas/load-balancer-service-label-selector",
+                    "description": "Label selector of the instances to forward traffic to. A service requires an instance-pool, a label-selector, or both"
                   },
                   "name": {
                     "description": "Load Balancer Service name",
@@ -29319,7 +29556,6 @@
                 },
                 "required": [
                   "name",
-                  "instance-pool",
                   "protocol",
                   "strategy",
                   "port",
@@ -29469,6 +29705,11 @@
                     "$ref": "#/components/schemas/load-balancer-service-healthcheck",
                     "description": "Healthcheck configuration"
                   },
+                  "label-selector": {
+                    "$ref": "#/components/schemas/load-balancer-service-label-selector",
+                    "description": "Label selector of the instances to forward traffic to. Empty labels remove it",
+                    "nullable": true
+                  },
                   "name": {
                     "description": "Load Balancer Service name",
                     "maxLength": 255,
@@ -29568,7 +29809,8 @@
             "required": true,
             "schema": {
               "enum": [
-                "description"
+                "description",
+                "label-selector"
               ],
               "type": "string"
             }
@@ -29696,7 +29938,7 @@
     },
     "/private-network": {
       "get": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "list-private-networks",
         "parameters": [],
         "responses": {
@@ -29725,7 +29967,7 @@
         ]
       },
       "post": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "create-private-network",
         "parameters": [],
         "requestBody": {
@@ -29797,7 +30039,7 @@
     },
     "/private-network/{id}": {
       "delete": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "delete-private-network",
         "parameters": [
           {
@@ -29828,7 +30070,7 @@
         ]
       },
       "get": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "get-private-network",
         "parameters": [
           {
@@ -29859,7 +30101,7 @@
         ]
       },
       "put": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "update-private-network",
         "parameters": [
           {
@@ -29938,7 +30180,7 @@
     },
     "/private-network/{id}/{field}": {
       "delete": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "reset-private-network-field",
         "parameters": [
           {
@@ -29982,7 +30224,7 @@
     },
     "/private-network/{id}:attach": {
       "put": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "attach-instance-to-private-network",
         "parameters": [
           {
@@ -30046,7 +30288,7 @@
     },
     "/private-network/{id}:detach": {
       "put": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "detach-instance-from-private-network",
         "parameters": [
           {
@@ -30098,7 +30340,7 @@
     },
     "/private-network/{id}:update-ip": {
       "put": {
-        "description": "",
+        "description": "Private Networks are deprecated in favor of VPC.",
         "operationId": "update-private-network-instance-ip",
         "parameters": [
           {
@@ -31701,6 +31943,10 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "nvidia-dra-driver": {
+                    "description": "Expose the GPUs with the NVIDIA DRA driver instead of the NVIDIA device plugin. Requires a GPU instance type and Kubernetes 1.34 or greater.",
+                    "type": "boolean"
+                  },
                   "nvidia-mig-profiles": {
                     "$ref": "#/components/schemas/nvidia-mig-profiles",
                     "description": "Nvidia MIG Profiles"
@@ -31741,6 +31987,10 @@
                   "taints": {
                     "$ref": "#/components/schemas/sks-nodepool-taints",
                     "description": "Nodepool taints"
+                  },
+                  "template": {
+                    "$ref": "#/components/schemas/template-ref",
+                    "description": "Nodepool Instance template: an `id` among the available templates of the Nodepool Kubernetes version and variant (see `list-sks-nodepool-templates`). Without it, the Nodepool follows the latest template of its Kubernetes version"
                   }
                 },
                 "required": [
@@ -31949,6 +32199,10 @@
                     "minLength": 1,
                     "type": "string"
                   },
+                  "nvidia-dra-driver": {
+                    "description": "Expose the GPUs with the NVIDIA DRA driver instead of the NVIDIA device plugin. Requires a GPU instance type and Kubernetes 1.34 or greater.",
+                    "type": "boolean"
+                  },
                   "nvidia-mig-profiles": {
                     "$ref": "#/components/schemas/nvidia-mig-profiles",
                     "description": "Nvidia MIG Profiles",
@@ -31983,6 +32237,10 @@
                   "taints": {
                     "$ref": "#/components/schemas/sks-nodepool-taints",
                     "description": "Nodepool taints"
+                  },
+                  "template": {
+                    "$ref": "#/components/schemas/template-ref",
+                    "description": "Nodepool Instance template: an `id` among the available templates of the Nodepool Kubernetes version and variant (see `list-sks-nodepool-templates`), or empty (`{}`) to follow the latest template of the Nodepool Kubernetes version"
                   }
                 },
                 "type": "object"
@@ -32349,6 +32607,58 @@
         "summary": "Upgrade a SKS cluster to pro",
         "tags": [
           "cluster"
+        ]
+      }
+    },
+    "/sks-template/{kube-version}": {
+      "get": {
+        "description": "List the available templates for a given kube version (major.minor or major.minor.patch), of the given variant (standard | nvidia) when provided, latest first",
+        "operationId": "list-sks-nodepool-templates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kube-version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variant",
+            "required": false,
+            "schema": {
+              "enum": [
+                "standard",
+                "nvidia"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "sks-nodepool-templates": {
+                      "items": {
+                        "$ref": "#/components/schemas/sks-nodepool-template"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "200"
+          }
+        },
+        "summary": "",
+        "tags": [
+          "nodepool-template"
         ]
       }
     },
@@ -33424,20 +33734,17 @@
               "schema": {
                 "properties": {
                   "description": {
-                    "description": "VPC description",
                     "maxLength": 4096,
                     "type": "string"
                   },
                   "dhcp-options": {
-                    "$ref": "#/components/schemas/vpc-dhcp-options",
-                    "description": "DHCP options"
+                    "$ref": "#/components/schemas/vpc-dhcp-options"
                   },
                   "labels": {
-                    "$ref": "#/components/schemas/labels",
-                    "description": "Resource labels"
+                    "$ref": "#/components/schemas/labels"
                   },
                   "name": {
-                    "description": "VPC name",
+                    "description": "VPC name, up to 255 characters. Must be unique within its zone",
                     "maxLength": 255,
                     "minLength": 1,
                     "type": "string"
@@ -33546,7 +33853,6 @@
               "schema": {
                 "properties": {
                   "description": {
-                    "description": "VPC description",
                     "maxLength": 4096,
                     "nullable": true,
                     "type": "string"
@@ -33557,11 +33863,9 @@
                   },
                   "labels": {
                     "$ref": "#/components/schemas/labels",
-                    "description": "Resource labels",
                     "nullable": true
                   },
                   "name": {
-                    "description": "VPC name",
                     "maxLength": 255,
                     "minLength": 1,
                     "nullable": true,
@@ -33693,34 +33997,32 @@
               "schema": {
                 "properties": {
                   "address-space": {
-                    "description": "Subnet address space",
+                    "description": "Whether the subnet is private or public",
                     "enum": [
                       "private"
                     ],
                     "type": "string"
                   },
                   "addressfamily": {
-                    "description": "Subnet address family",
+                    "description": "Whether the subnet supports IPv4 and/or IPv6",
                     "enum": [
                       "inet4"
                     ],
                     "type": "string"
                   },
                   "description": {
-                    "description": "Subnet description",
                     "maxLength": 4096,
                     "type": "string"
                   },
                   "ipv4-block": {
-                    "description": "Subnet ipv4 CIDR",
+                    "description": "Subnet ipv4 CIDR. Must not overlap with other CIDRs of this VPC",
                     "type": "string"
                   },
                   "labels": {
-                    "$ref": "#/components/schemas/labels",
-                    "description": "Resource labels"
+                    "$ref": "#/components/schemas/labels"
                   },
                   "name": {
-                    "description": "Subnet name",
+                    "description": "Subnet name, up to 255 characters. Must be unique between the subnet of the parent VPC",
                     "maxLength": 255,
                     "minLength": 1,
                     "type": "string"
@@ -33858,18 +34160,15 @@
               "schema": {
                 "properties": {
                   "description": {
-                    "description": "Subnet description",
                     "maxLength": 4096,
                     "nullable": true,
                     "type": "string"
                   },
                   "labels": {
                     "$ref": "#/components/schemas/labels",
-                    "description": "Resource labels",
                     "nullable": true
                   },
                   "name": {
-                    "description": "Subnet name",
                     "maxLength": 255,
                     "minLength": 1,
                     "nullable": true,
@@ -33931,10 +34230,10 @@
                 "properties": {
                   "instance": {
                     "$ref": "#/components/schemas/instance-ref",
-                    "description": "Compute instance"
+                    "description": "The target instance to attach"
                   },
                   "ipv4": {
-                    "description": "Instance IPv4",
+                    "description": "An optional IPv4 address assign to the instance",
                     "format": "ipv4",
                     "type": "string"
                   }
@@ -33997,7 +34296,7 @@
                 "properties": {
                   "instance": {
                     "$ref": "#/components/schemas/instance-ref",
-                    "description": "Compute instance"
+                    "description": "The target instance to detach"
                   }
                 },
                 "required": [
@@ -34105,16 +34404,15 @@
               "schema": {
                 "properties": {
                   "description": {
-                    "description": "Route description",
                     "maxLength": 4096,
                     "type": "string"
                   },
                   "destination": {
-                    "description": "Route destination CIDR",
+                    "description": "The CIDR used to match on which packets the routing rule should be applied",
                     "type": "string"
                   },
                   "target": {
-                    "description": "Route target",
+                    "description": "Where the packets should be sent to. More details on the format can be found here https://community.exoscale.com/product/networking/vpc/how-to/using-routing-rules/",
                     "type": "string"
                   }
                 },
@@ -34567,7 +34865,7 @@
       },
       "name": "sos",
       "x-display-name": "Object Storage",
-      "x-icon": "exo-object-storage",
+      "x-icon": "exo-sos",
       "x-weight": 500
     },
     {
@@ -34771,7 +35069,7 @@
       "x-weight": 710
     },
     {
-      "description": "Private Network provides private L2 networking functionality between Compute instances.",
+      "description": "Private Network provides private L2 networking functionality between Compute instances. Private Networks are deprecated in favor of VPC.",
       "externalDocs": {
         "description": "Read more",
         "url": "https://community.exoscale.com/product/networking/private-network/"

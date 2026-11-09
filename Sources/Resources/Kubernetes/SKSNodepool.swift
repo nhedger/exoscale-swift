@@ -49,6 +49,10 @@ public extension Exoscale {
         public let cpuManagerConfig: CPUManagerConfig?
         /// The NVIDIA Multi-Instance GPU profile of each GPU model, keyed by model such as `a30.24gb`.
         public let nvidiaMIGProfiles: [String: String]?
+        /// Whether the GPUs are exposed with the NVIDIA DRA driver instead of the NVIDIA device plugin.
+        public let nvidiaDRADriver: Bool?
+        /// Whether the template follows the latest one of the Kubernetes version or stays pinned.
+        public let templateSelection: TemplateSelection?
         /// When the node pool was created.
         public let createdAt: Date?
 
@@ -77,6 +81,8 @@ public extension Exoscale {
             kubeletMaxPods: Int? = nil,
             cpuManagerConfig: CPUManagerConfig? = nil,
             nvidiaMIGProfiles: [String: String]? = nil,
+            nvidiaDRADriver: Bool? = nil,
+            templateSelection: TemplateSelection? = nil,
             createdAt: Date? = nil
         ) {
             self.id = id
@@ -102,6 +108,8 @@ public extension Exoscale {
             self.kubeletMaxPods = kubeletMaxPods
             self.cpuManagerConfig = cpuManagerConfig
             self.nvidiaMIGProfiles = nvidiaMIGProfiles
+            self.nvidiaDRADriver = nvidiaDRADriver
+            self.templateSelection = templateSelection
             self.createdAt = createdAt
         }
 
@@ -120,6 +128,8 @@ public extension Exoscale {
             case kubeletMaxPods = "kubelet-max-pods"
             case cpuManagerConfig = "cpu-manager-config"
             case nvidiaMIGProfiles = "nvidia-mig-profiles"
+            case nvidiaDRADriver = "nvidia-dra-driver"
+            case templateSelection = "template-selection"
             case createdAt = "created-at"
         }
     }
@@ -152,6 +162,22 @@ public extension Exoscale.SKSNodepool {
         public static let deleting = State(rawValue: "deleting")
         /// In an error state.
         public static let error = State(rawValue: "error")
+    }
+
+    /// How a node pool's template is chosen.
+    struct TemplateSelection: RawRepresentable, Hashable, Codable, Sendable {
+        /// The selection as the API names it.
+        public let rawValue: String
+
+        /// Creates a selection, including one added to the API after this SDK version.
+        public init(rawValue: String) {
+            self.rawValue = rawValue
+        }
+
+        /// The latest template of the node pool's Kubernetes version and variant.
+        public static let auto = TemplateSelection(rawValue: "auto")
+        /// The template set when creating or updating the node pool.
+        public static let pinned = TemplateSelection(rawValue: "pinned")
     }
 
     /// A node pool add-on.

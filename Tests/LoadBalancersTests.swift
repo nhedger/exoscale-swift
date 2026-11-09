@@ -36,11 +36,38 @@ import Testing
             healthcheck: .init(mode: .http, port: 8080, uri: "/health", interval: 10)
         )
     },
+    Call(
+        "add service by label",
+        "POST /load-balancer/lb-1/service",
+        body: #"{"healthcheck":{"mode":"tcp","port":53},"label-selector":{"labels":{"role":"dns"}},"#
+            + #""name":"dns","port":53,"protocol":"udp","strategy":"source-hash","target-port":53}"#
+    ) {
+        _ = try await $0.loadBalancers.addService(
+            to: "lb-1",
+            name: "dns",
+            labelSelector: ["role": "dns"],
+            protocol: .udp,
+            port: 53,
+            targetPort: 53,
+            strategy: .sourceHash,
+            healthcheck: .init(mode: .tcp, port: 53)
+        )
+    },
     Call("update service", "PUT /load-balancer/lb-1/service/svc-1", body: #"{"target-port":9443}"#) {
         _ = try await $0.loadBalancers.updateService(id: "svc-1", of: "lb-1", targetPort: 9443)
     },
+    Call(
+        "update service label selector",
+        "PUT /load-balancer/lb-1/service/svc-1",
+        body: #"{"label-selector":{"labels":{"role":"web"}}}"#
+    ) {
+        _ = try await $0.loadBalancers.updateService(id: "svc-1", of: "lb-1", labelSelector: ["role": "web"])
+    },
     Call("remove service description", "DELETE /load-balancer/lb-1/service/svc-1/description") {
         _ = try await $0.loadBalancers.removeServiceDescription(id: "svc-1", of: "lb-1")
+    },
+    Call("remove service label selector", "DELETE /load-balancer/lb-1/service/svc-1/label-selector") {
+        _ = try await $0.loadBalancers.removeServiceLabelSelector(id: "svc-1", of: "lb-1")
     },
     Call("delete service", "DELETE /load-balancer/lb-1/service/svc-1") {
         _ = try await $0.loadBalancers.deleteService(id: "svc-1", of: "lb-1")
@@ -80,6 +107,8 @@ func decodeLoadBalancers() async throws {
         #"{"id":"lb-1","name":"web","state":"running","ip":"2001:db8::1","addressfamily":"inet6","#
             + #""services":[{"id":"svc-1","name":"https","state":"running","protocol":"tcp","strategy":"round-robin","#
             + #""port":443,"target-port":8443,"instance-pool":{"id":"pool-1"},"#
+            + #""label-selector":{"labels":{"role":"web"}},"#
+            + #""instances":[{"id":"i-1","public-ip":"203.0.113.10","healthcheck-status":"failure"}],"#
             + #""healthcheck":{"mode":"tcp","port":8443,"retries":2,"tls-sni":"example.com"},"#
             + #""healthcheck-status":[{"public-ip":"203.0.113.10","status":"failure"}]}]}"#,
         from: "/load-balancer/lb-1"
@@ -99,6 +128,8 @@ func decodeLoadBalancers() async throws {
             port: 443,
             targetPort: 8443,
             instancePool: .init(id: "pool-1"),
+            labelSelector: .init(labels: ["role": "web"]),
+            instances: [.init(id: "i-1", publicIP: "203.0.113.10", healthcheckStatus: .failure)],
             healthcheck: .init(mode: .tcp, port: 8443, retries: 2, tlsSNI: "example.com"),
             healthcheckStatus: [.init(publicIP: "203.0.113.10", status: .failure)]
         )]

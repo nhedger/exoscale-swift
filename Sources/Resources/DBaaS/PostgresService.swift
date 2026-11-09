@@ -228,7 +228,5 @@ public extension Exoscale.PostgresService {
 
         /// PostgreSQL with Aiven's extensions.
         public static let aiven = Variant(rawValue: "aiven")
-        /// PostgreSQL with TimescaleDB.
-        public static let timescale = Variant(rawValue: "timescale")
     }
 }

@@ -31,6 +31,11 @@ public extension Exoscale {
         ///   - kubeletMaxPods: The maximum number of pods per node.
         ///   - cpuManagerConfig: How the kubelet assigns CPUs to pods.
         ///   - nvidiaMIGProfiles: The NVIDIA Multi-Instance GPU profile of each GPU model.
+        ///   - nvidiaDRADriver: Whether to expose the GPUs with the NVIDIA DRA driver instead of the
+        ///     NVIDIA device plugin. Requires a GPU instance type and Kubernetes 1.34 or later.
+        ///   - templateID: The template to pin the nodes to, from
+        ///     ``SKSClusters/templates(kubernetesVersion:variant:)``. Without one, the node pool follows
+        ///     the latest template of its Kubernetes version.
         public func create(
             name: String,
             size: Int,
@@ -49,7 +54,9 @@ public extension Exoscale {
             kubeletImageGC: SKSNodepool.KubeletImageGC? = nil,
             kubeletMaxPods: Int? = nil,
             cpuManagerConfig: SKSNodepool.CPUManagerConfig? = nil,
-            nvidiaMIGProfiles: [String: String]? = nil
+            nvidiaMIGProfiles: [String: String]? = nil,
+            nvidiaDRADriver: Bool? = nil,
+            templateID: String? = nil
         ) async throws -> Operation {
             try await client.send(.post, "/sks-cluster/\(clusterID)/nodepool", body: [
                 "name": name,
@@ -69,12 +76,18 @@ public extension Exoscale {
                 "kubelet-image-gc": kubeletImageGC,
                 "kubelet-max-pods": kubeletMaxPods,
                 "cpu-manager-config": cpuManagerConfig,
-                "nvidia-mig-profiles": nvidiaMIGProfiles
+                "nvidia-mig-profiles": nvidiaMIGProfiles,
+                "nvidia-dra-driver": nvidiaDRADriver,
+                "template": templateID.map { ["id": $0] }
             ] as JSONBody)
         }
 
         /// Updates a node pool. Only the values passed are changed; existing nodes keep their
         /// settings until they are replaced.
+        ///
+        /// - Parameter templateID: The template to pin the nodes to, from
+        ///   ``SKSClusters/templates(kubernetesVersion:variant:)``. Use ``followLatestTemplate(id:)`` to
+        ///   unpin it.
         public func update(
             id: String,
             name: String? = nil,
@@ -92,7 +105,9 @@ public extension Exoscale {
             kubeletImageGC: SKSNodepool.KubeletImageGC? = nil,
             kubeletMaxPods: Int? = nil,
             cpuManagerConfig: SKSNodepool.CPUManagerConfig? = nil,
-            nvidiaMIGProfiles: [String: String]? = nil
+            nvidiaMIGProfiles: [String: String]? = nil,
+            nvidiaDRADriver: Bool? = nil,
+            templateID: String? = nil
         ) async throws -> Operation {
             try await client.send(.put, "/sks-cluster/\(clusterID)/nodepool/\(id)", body: [
                 "name": name,
@@ -110,8 +125,19 @@ public extension Exoscale {
                 "kubelet-image-gc": kubeletImageGC,
                 "kubelet-max-pods": kubeletMaxPods,
                 "cpu-manager-config": cpuManagerConfig,
-                "nvidia-mig-profiles": nvidiaMIGProfiles
+                "nvidia-mig-profiles": nvidiaMIGProfiles,
+                "nvidia-dra-driver": nvidiaDRADriver,
+                "template": templateID.map { ["id": $0] }
             ] as JSONBody)
+        }
+
+        /// Unpins a node pool's template, so it follows the latest template of its Kubernetes version.
+        public func followLatestTemplate(id: String) async throws -> Operation {
+            try await client.send(
+                .put,
+                "/sks-cluster/\(clusterID)/nodepool/\(id)",
+                body: ["template": [:] as JSONBody] as JSONBody
+            )
         }
 
         /// Changes the number of nodes in a node pool.
@@ -141,7 +167,7 @@ public extension Exoscale {
 
 public extension Exoscale.SKSNodepool {
     /// The kind of nodes a template is for.
-    struct TemplateVariant: RawRepresentable, Hashable, Sendable {
+    struct TemplateVariant: RawRepresentable, Hashable, Codable, Sendable {
         /// The variant as the API names it.
         public let rawValue: String
 

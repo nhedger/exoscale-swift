@@ -238,6 +238,16 @@ public extension Exoscale.DBaaSService {
         public let resultCodes: [ResultCode]?
         /// When the task was created.
         public let createTime: Date?
+        /// How long the task took, in seconds.
+        public let duration: Double?
+        /// The PostgreSQL version an upgrade check starts from.
+        public let sourcePostgresVersion: String?
+        /// The PostgreSQL version an upgrade check targets.
+        public let targetPostgresVersion: String?
+        /// The MySQL version an upgrade check starts from.
+        public let sourceMySQLVersion: String?
+        /// The MySQL version an upgrade check targets.
+        public let targetMySQLVersion: String?
 
         /// Creates a task, for example for previews and tests.
         public init(
@@ -246,7 +256,12 @@ public extension Exoscale.DBaaSService {
             success: Bool? = nil,
             result: String? = nil,
             resultCodes: [ResultCode]? = nil,
-            createTime: Date? = nil
+            createTime: Date? = nil,
+            duration: Double? = nil,
+            sourcePostgresVersion: String? = nil,
+            targetPostgresVersion: String? = nil,
+            sourceMySQLVersion: String? = nil,
+            targetMySQLVersion: String? = nil
         ) {
             self.id = id
             self.taskType = taskType
@@ -254,6 +269,11 @@ public extension Exoscale.DBaaSService {
             self.result = result
             self.resultCodes = resultCodes
             self.createTime = createTime
+            self.duration = duration
+            self.sourcePostgresVersion = sourcePostgresVersion
+            self.targetPostgresVersion = targetPostgresVersion
+            self.sourceMySQLVersion = sourceMySQLVersion
+            self.targetMySQLVersion = targetMySQLVersion
         }
 
         enum CodingKeys: String, CodingKey {
@@ -261,6 +281,11 @@ public extension Exoscale.DBaaSService {
             case taskType = "task-type"
             case resultCodes = "result-codes"
             case createTime = "create-time"
+            case duration = "duration-seconds"
+            case sourcePostgresVersion = "source-pg-version"
+            case targetPostgresVersion = "target-pg-version"
+            case sourceMySQLVersion = "source-mysql-version"
+            case targetMySQLVersion = "target-mysql-version"
         }
 
         /// A task's result for one database.
