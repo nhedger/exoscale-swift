@@ -12,6 +12,9 @@ import Testing
     Call("create", "POST /security-group", body: #"{"description":"Web","name":"web"}"#) {
         _ = try await $0.securityGroups.create(name: "web", description: "Web")
     },
+    Call("update", "PUT /security-group/sg-1", body: #"{"description":"Public web","name":"web-public"}"#) {
+        _ = try await $0.securityGroups.update(id: "sg-1", name: "web-public", description: "Public web")
+    },
     Call("delete", "DELETE /security-group/sg-1") { _ = try await $0.securityGroups.delete(id: "sg-1") },
     Call(
         "add network rule",

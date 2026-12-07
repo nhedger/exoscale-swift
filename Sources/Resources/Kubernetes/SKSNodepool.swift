@@ -39,6 +39,10 @@ public extension Exoscale {
         public let antiAffinityGroups: [Reference<AntiAffinityGroup>]?
         /// The private networks the nodes are attached to.
         public let privateNetworks: [Reference<PrivateNetwork>]?
+        /// The VPC subnets the nodes are attached to.
+        public let vpc: VPCReference?
+        /// Whether the nodes may act as routers in their VPC, forwarding traffic for other addresses.
+        public let ipForwarding: Bool?
         /// The node pool's add-ons.
         public let addons: [Addon]?
         /// When the kubelet removes unused images.
@@ -46,7 +50,11 @@ public extension Exoscale {
         /// The maximum number of pods per node, when not the kubelet's default.
         public let kubeletMaxPods: Int?
         /// How the kubelet assigns CPUs to pods.
-        public let cpuManagerConfig: CPUManagerConfig?
+        public let cpuManager: CPUManager?
+        /// The resources the kubelet reserves for Kubernetes node components.
+        public let kubeReserved: ReservedResources?
+        /// The resources the kubelet reserves for operating system daemons.
+        public let systemReserved: ReservedResources?
         /// The NVIDIA Multi-Instance GPU profile of each GPU model, keyed by model such as `a30.24gb`.
         public let nvidiaMIGProfiles: [String: String]?
         /// Whether the GPUs are exposed with the NVIDIA DRA driver instead of the NVIDIA device plugin.
@@ -76,10 +84,14 @@ public extension Exoscale {
             securityGroups: [Reference<SecurityGroup>]? = nil,
             antiAffinityGroups: [Reference<AntiAffinityGroup>]? = nil,
             privateNetworks: [Reference<PrivateNetwork>]? = nil,
+            vpc: VPCReference? = nil,
+            ipForwarding: Bool? = nil,
             addons: [Addon]? = nil,
             kubeletImageGC: KubeletImageGC? = nil,
             kubeletMaxPods: Int? = nil,
-            cpuManagerConfig: CPUManagerConfig? = nil,
+            cpuManager: CPUManager? = nil,
+            kubeReserved: ReservedResources? = nil,
+            systemReserved: ReservedResources? = nil,
             nvidiaMIGProfiles: [String: String]? = nil,
             nvidiaDRADriver: Bool? = nil,
             templateSelection: TemplateSelection? = nil,
@@ -103,10 +115,14 @@ public extension Exoscale {
             self.securityGroups = securityGroups
             self.antiAffinityGroups = antiAffinityGroups
             self.privateNetworks = privateNetworks
+            self.vpc = vpc
+            self.ipForwarding = ipForwarding
             self.addons = addons
             self.kubeletImageGC = kubeletImageGC
             self.kubeletMaxPods = kubeletMaxPods
-            self.cpuManagerConfig = cpuManagerConfig
+            self.cpuManager = cpuManager
+            self.kubeReserved = kubeReserved
+            self.systemReserved = systemReserved
             self.nvidiaMIGProfiles = nvidiaMIGProfiles
             self.nvidiaDRADriver = nvidiaDRADriver
             self.templateSelection = templateSelection
@@ -114,7 +130,7 @@ public extension Exoscale {
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, name, description, state, size, version, template, labels, taints, addons
+            case id, name, description, state, size, version, template, labels, taints, addons, vpc
             case instanceType = "instance-type"
             case diskSize = "disk-size"
             case instancePrefix = "instance-prefix"
@@ -124,9 +140,12 @@ public extension Exoscale {
             case securityGroups = "security-groups"
             case antiAffinityGroups = "anti-affinity-groups"
             case privateNetworks = "private-networks"
+            case ipForwarding = "ip-forwarding"
             case kubeletImageGC = "kubelet-image-gc"
             case kubeletMaxPods = "kubelet-max-pods"
-            case cpuManagerConfig = "cpu-manager-config"
+            case cpuManager = "cpu-manager"
+            case kubeReserved = "kube-reserved"
+            case systemReserved = "system-reserved"
             case nvidiaMIGProfiles = "nvidia-mig-profiles"
             case nvidiaDRADriver = "nvidia-dra-driver"
             case templateSelection = "template-selection"
@@ -250,15 +269,12 @@ public extension Exoscale.SKSNodepool {
     }
 
     /// How the kubelet assigns CPUs to pods.
-    struct CPUManagerConfig: Hashable, Codable, Sendable {
-        /// The CPU management policy.
+    struct CPUManager: Hashable, Codable, Sendable {
+        /// The CPU management policy. ``Policy/static`` needs a CPU reservation in the node pool's
+        /// ``Exoscale/SKSNodepool/kubeReserved`` or ``Exoscale/SKSNodepool/systemReserved``.
         public let policy: Policy?
         /// Options refining the static policy.
         public let policyOptions: [PolicyOption]?
-        /// Resources reserved for Kubernetes components.
-        public let kubeReserved: ReservedResources?
-        /// Resources reserved for system components.
-        public let systemReserved: ReservedResources?
         /// How often the CPU manager reconciles, as a duration such as `10s`.
         public let reconcilePeriod: String?
 
@@ -266,23 +282,17 @@ public extension Exoscale.SKSNodepool {
         public init(
             policy: Policy? = nil,
             policyOptions: [PolicyOption]? = nil,
-            kubeReserved: ReservedResources? = nil,
-            systemReserved: ReservedResources? = nil,
             reconcilePeriod: String? = nil
         ) {
             self.policy = policy
             self.policyOptions = policyOptions
-            self.kubeReserved = kubeReserved
-            self.systemReserved = systemReserved
             self.reconcilePeriod = reconcilePeriod
         }
 
         enum CodingKeys: String, CodingKey {
-            case policy = "cpu-manager-policy"
-            case policyOptions = "cpu-manager-policy-options"
-            case kubeReserved = "kube-reserved"
-            case systemReserved = "system-reserved"
-            case reconcilePeriod = "cpu-manager-reconcile-period"
+            case policy
+            case policyOptions = "policy-options"
+            case reconcilePeriod = "reconcile-period"
         }
 
         /// A CPU management policy.
@@ -329,14 +339,14 @@ public extension Exoscale.SKSNodepool {
     /// Resources reserved on each node.
     struct ReservedResources: Hashable, Codable, Sendable {
         /// The CPU reserved, such as `200m`.
-        public let cpu: String
+        public let cpu: String?
         /// The memory reserved, such as `512Mi`.
         public let memory: String?
         /// The ephemeral storage reserved, such as `1Gi`.
         public let ephemeralStorage: String?
 
         /// Creates a reservation.
-        public init(cpu: String, memory: String? = nil, ephemeralStorage: String? = nil) {
+        public init(cpu: String? = nil, memory: String? = nil, ephemeralStorage: String? = nil) {
             self.cpu = cpu
             self.memory = memory
             self.ephemeralStorage = ephemeralStorage

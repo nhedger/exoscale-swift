@@ -80,25 +80,33 @@ public extension Exoscale {
             try await client.send(.get, "/vpc/\(vpcID)/subnet/\(id)")
         }
 
-        /// Creates a subnet with private IPv4 addresses.
+        /// Creates a subnet with private addresses.
         ///
         /// - Parameters:
         ///   - name: The subnet's name, unique within the VPC.
-        ///   - ipv4Block: The subnet's IPv4 range, as a CIDR, which must not overlap the VPC's other
-        ///     ranges. Defaults to a free one.
+        ///   - addressFamily: The IP versions the subnet carries. Only ``AddressFamily/ipv4`` is
+        ///     generally available; ``AddressFamily/ipv6`` and ``AddressFamily/dual`` are in private beta.
+        ///   - ipv4Block: The subnet's IPv4 range, as a CIDR in a private range (RFC 1918), which must
+        ///     not overlap the VPC's other ranges. Required for IPv4 and dual subnets.
+        ///   - ipv6Block: The subnet's IPv6 range, as a CIDR within `fd00::/8` (RFC 4193) with a
+        ///     prefix length of at most 64, which must not overlap the VPC's other ranges. Required for
+        ///     IPv6 and dual subnets (beta).
         ///   - description: The subnet's description.
         ///   - labels: Labels to attach.
         public func create(
             name: String,
+            addressFamily: AddressFamily = .ipv4,
             ipv4Block: String? = nil,
+            ipv6Block: String? = nil,
             description: String? = nil,
             labels: [String: String]? = nil
         ) async throws -> Operation {
             try await client.send(.post, "/vpc/\(vpcID)/subnet", body: [
                 "name": name,
-                "addressfamily": AddressFamily.ipv4,
+                "addressfamily": addressFamily,
                 "address-space": Subnet.AddressSpace.private,
                 "ipv4-block": ipv4Block,
+                "ipv6-block": ipv6Block,
                 "description": description,
                 "labels": labels
             ] as JSONBody)
@@ -127,11 +135,19 @@ public extension Exoscale {
 
         /// Attaches an instance to a subnet.
         ///
-        /// - Parameter ipv4: The address to give the instance. Defaults to a free one.
-        public func attach(instanceID: String, to id: String, ipv4: String? = nil) async throws -> Operation {
+        /// - Parameters:
+        ///   - ipv4: The IPv4 address to give the instance. Defaults to a free one.
+        ///   - ipv6: The IPv6 address to give the instance (beta). Defaults to a free one.
+        public func attach(
+            instanceID: String,
+            to id: String,
+            ipv4: String? = nil,
+            ipv6: String? = nil
+        ) async throws -> Operation {
             try await client.send(.put, "/vpc/\(vpcID)/subnet/\(id)/attach", body: [
                 "instance": ["id": instanceID],
-                "ipv4": ipv4
+                "ipv4": ipv4,
+                "ipv6": ipv6
             ] as JSONBody)
         }
 

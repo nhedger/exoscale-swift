@@ -24,12 +24,16 @@ public extension Exoscale {
         ///   - securityGroupIDs: The security groups to put the nodes in.
         ///   - antiAffinityGroupIDs: The anti-affinity groups to put the nodes in.
         ///   - privateNetworkIDs: The private networks to attach the nodes to.
+        ///   - vpc: The VPC subnets to attach the nodes to.
+        ///   - ipForwarding: Whether the nodes may act as routers in their VPC.
         ///   - deployTargetID: The dedicated hypervisor to run the nodes on.
         ///   - publicIPAssignment: Which public addresses the nodes get.
         ///   - addons: The node pool's add-ons.
         ///   - kubeletImageGC: When the kubelet removes unused images.
         ///   - kubeletMaxPods: The maximum number of pods per node.
-        ///   - cpuManagerConfig: How the kubelet assigns CPUs to pods.
+        ///   - cpuManager: How the kubelet assigns CPUs to pods.
+        ///   - kubeReserved: The resources the kubelet reserves for Kubernetes node components.
+        ///   - systemReserved: The resources the kubelet reserves for operating system daemons.
         ///   - nvidiaMIGProfiles: The NVIDIA Multi-Instance GPU profile of each GPU model.
         ///   - nvidiaDRADriver: Whether to expose the GPUs with the NVIDIA DRA driver instead of the
         ///     NVIDIA device plugin. Requires a GPU instance type and Kubernetes 1.34 or later.
@@ -48,12 +52,16 @@ public extension Exoscale {
             securityGroupIDs: [String]? = nil,
             antiAffinityGroupIDs: [String]? = nil,
             privateNetworkIDs: [String]? = nil,
+            vpc: VPCReference? = nil,
+            ipForwarding: Bool? = nil,
             deployTargetID: String? = nil,
             publicIPAssignment: Instance.PublicIPAssignment? = nil,
             addons: [SKSNodepool.Addon]? = nil,
             kubeletImageGC: SKSNodepool.KubeletImageGC? = nil,
             kubeletMaxPods: Int? = nil,
-            cpuManagerConfig: SKSNodepool.CPUManagerConfig? = nil,
+            cpuManager: SKSNodepool.CPUManager? = nil,
+            kubeReserved: SKSNodepool.ReservedResources? = nil,
+            systemReserved: SKSNodepool.ReservedResources? = nil,
             nvidiaMIGProfiles: [String: String]? = nil,
             nvidiaDRADriver: Bool? = nil,
             templateID: String? = nil
@@ -70,12 +78,16 @@ public extension Exoscale {
                 "security-groups": securityGroupIDs?.map { ["id": $0] },
                 "anti-affinity-groups": antiAffinityGroupIDs?.map { ["id": $0] },
                 "private-networks": privateNetworkIDs?.map { ["id": $0] },
+                "vpc": vpc,
+                "ip-forwarding": ipForwarding,
                 "deploy-target": deployTargetID.map { ["id": $0] },
                 "public-ip-assignment": publicIPAssignment,
                 "addons": addons,
                 "kubelet-image-gc": kubeletImageGC,
                 "kubelet-max-pods": kubeletMaxPods,
-                "cpu-manager-config": cpuManagerConfig,
+                "cpu-manager": cpuManager,
+                "kube-reserved": kubeReserved,
+                "system-reserved": systemReserved,
                 "nvidia-mig-profiles": nvidiaMIGProfiles,
                 "nvidia-dra-driver": nvidiaDRADriver,
                 "template": templateID.map { ["id": $0] }
@@ -85,9 +97,12 @@ public extension Exoscale {
         /// Updates a node pool. Only the values passed are changed; existing nodes keep their
         /// settings until they are replaced.
         ///
-        /// - Parameter templateID: The template to pin the nodes to, from
-        ///   ``SKSClusters/templates(kubernetesVersion:variant:)``. Use ``followLatestTemplate(id:)`` to
-        ///   unpin it.
+        /// - Parameters:
+        ///   - vpc: The VPC subnets to attach the nodes to. Use ``detachFromVPC(id:)`` to detach them.
+        ///   - ipForwarding: Whether the nodes may act as routers in their VPC. Only applies to new nodes.
+        ///   - templateID: The template to pin the nodes to, from
+        ///     ``SKSClusters/templates(kubernetesVersion:variant:)``. Use ``followLatestTemplate(id:)`` to
+        ///     unpin it.
         public func update(
             id: String,
             name: String? = nil,
@@ -100,11 +115,15 @@ public extension Exoscale {
             securityGroupIDs: [String]? = nil,
             antiAffinityGroupIDs: [String]? = nil,
             privateNetworkIDs: [String]? = nil,
+            vpc: VPCReference? = nil,
+            ipForwarding: Bool? = nil,
             deployTargetID: String? = nil,
             publicIPAssignment: Instance.PublicIPAssignment? = nil,
             kubeletImageGC: SKSNodepool.KubeletImageGC? = nil,
             kubeletMaxPods: Int? = nil,
-            cpuManagerConfig: SKSNodepool.CPUManagerConfig? = nil,
+            cpuManager: SKSNodepool.CPUManager? = nil,
+            kubeReserved: SKSNodepool.ReservedResources? = nil,
+            systemReserved: SKSNodepool.ReservedResources? = nil,
             nvidiaMIGProfiles: [String: String]? = nil,
             nvidiaDRADriver: Bool? = nil,
             templateID: String? = nil
@@ -120,11 +139,15 @@ public extension Exoscale {
                 "security-groups": securityGroupIDs?.map { ["id": $0] },
                 "anti-affinity-groups": antiAffinityGroupIDs?.map { ["id": $0] },
                 "private-networks": privateNetworkIDs?.map { ["id": $0] },
+                "vpc": vpc,
+                "ip-forwarding": ipForwarding,
                 "deploy-target": deployTargetID.map { ["id": $0] },
                 "public-ip-assignment": publicIPAssignment,
                 "kubelet-image-gc": kubeletImageGC,
                 "kubelet-max-pods": kubeletMaxPods,
-                "cpu-manager-config": cpuManagerConfig,
+                "cpu-manager": cpuManager,
+                "kube-reserved": kubeReserved,
+                "system-reserved": systemReserved,
                 "nvidia-mig-profiles": nvidiaMIGProfiles,
                 "nvidia-dra-driver": nvidiaDRADriver,
                 "template": templateID.map { ["id": $0] }
@@ -137,6 +160,15 @@ public extension Exoscale {
                 .put,
                 "/sks-cluster/\(clusterID)/nodepool/\(id)",
                 body: ["template": [:] as JSONBody] as JSONBody
+            )
+        }
+
+        /// Detaches a node pool's nodes from their VPC subnets.
+        public func detachFromVPC(id: String) async throws -> Operation {
+            try await client.send(
+                .put,
+                "/sks-cluster/\(clusterID)/nodepool/\(id)",
+                body: ["vpc": [:] as JSONBody] as JSONBody
             )
         }
 
