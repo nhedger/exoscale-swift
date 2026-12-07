@@ -58,7 +58,8 @@ public extension Exoscale {
         /// Creates an instance.
         ///
         /// - Parameters:
-        ///   - name: The instance's name.
+        ///   - name: The instance's name, which is also its hostname: up to 253 characters,
+        ///     following RFC 1123.
         ///   - instanceTypeID: The instance type, which sets its CPU and memory.
         ///   - templateID: The template to create the instance from.
         ///   - diskSize: The size of the root disk, in GiB, from 10 to 51,200.
@@ -122,7 +123,8 @@ public extension Exoscale {
         ///
         /// - Parameters:
         ///   - id: The instance's identifier.
-        ///   - name: A new name.
+        ///   - name: A new name, which is also the hostname: up to 253 characters, following
+        ///     RFC 1123.
         ///   - labels: New labels, replacing the current ones. Use ``removeLabels(id:)`` to remove
         ///     them all.
         ///   - userData: New base64-encoded cloud-init user data.
