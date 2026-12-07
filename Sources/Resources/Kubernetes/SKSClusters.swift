@@ -44,7 +44,7 @@ public extension Exoscale {
         ///   - audit: Where to send the API server's audit log.
         ///   - featureGates: Kubernetes alpha features to enable on the API server.
         ///   - karpenterFeatureGates: Karpenter controller feature gates to enable.
-        ///   - allowedNetworks: The networks allowed to reach the API server, as CIDRs (experimental).
+        ///   - allowedNetworks: The networks allowed to reach the API server, as CIDRs.
         ///   - labels: Labels to attach.
         public func create(
             name: String,

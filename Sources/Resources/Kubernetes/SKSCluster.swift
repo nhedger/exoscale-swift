@@ -33,7 +33,7 @@ public extension Exoscale {
         public let featureGates: [String]?
         /// The Karpenter controller feature gates enabled.
         public let karpenterFeatureGates: [String]?
-        /// The networks allowed to reach the API server, as CIDRs (experimental).
+        /// The networks allowed to reach the API server, as CIDRs.
         public let allowedNetworks: [String]?
         /// The OpenID Connect provider users authenticate with.
         public let oidc: OIDC?

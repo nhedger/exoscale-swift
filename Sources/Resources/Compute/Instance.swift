@@ -255,15 +255,19 @@ public extension Exoscale.Instance {
             public let id: String
             /// The subnet's name, in responses.
             public let name: String?
-            /// The instance's IPv4 address in the subnet. When creating an instance, `nil` picks
-            /// a random one.
+            /// The instance's IPv4 address in the subnet, or an empty string when the subnet has no
+            /// IPv4 range. When creating an instance, `nil` picks a random one.
             public let ipv4: String?
+            /// The instance's IPv6 address in the subnet, or an empty string when the subnet has no
+            /// IPv6 range (beta). When creating an instance, `nil` picks a random one.
+            public let ipv6: String?
 
             /// Creates a subnet attachment.
-            public init(id: String, name: String? = nil, ipv4: String? = nil) {
+            public init(id: String, name: String? = nil, ipv4: String? = nil, ipv6: String? = nil) {
                 self.id = id
                 self.name = name
                 self.ipv4 = ipv4
+                self.ipv6 = ipv6
             }
         }
     }

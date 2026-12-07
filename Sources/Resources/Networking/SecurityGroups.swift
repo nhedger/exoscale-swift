@@ -29,6 +29,15 @@ public extension Exoscale {
             )
         }
 
+        /// Updates a security group. Only the values passed are changed.
+        public func update(id: String, name: String? = nil, description: String? = nil) async throws -> Operation {
+            try await client.send(
+                .put,
+                "/security-group/\(id)",
+                body: ["name": name, "description": description] as JSONBody
+            )
+        }
+
         /// Deletes a security group. No instance may be in it.
         public func delete(id: String) async throws -> Operation {
             try await client.send(.delete, "/security-group/\(id)")

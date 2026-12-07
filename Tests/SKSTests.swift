@@ -106,9 +106,10 @@ func sksClusterCalls(_ call: Call) async throws {
     Call(
         "create",
         "POST /sks-cluster/c-1/nodepool",
-        body: #"{"disk-size":50,"instance-type":{"id":"type-1"},"kubelet-max-pods":200,"name":"workers","#
-            + #""nvidia-dra-driver":true,"size":3,"taints":{"gpu":{"effect":"NoSchedule","value":"true"}},"#
-            + #""template":{"id":"tpl-1"}}"#
+        body: #"{"disk-size":50,"instance-type":{"id":"type-1"},"ip-forwarding":true,"kubelet-max-pods":200,"#
+            + #""name":"workers","nvidia-dra-driver":true,"size":3,"#
+            + #""taints":{"gpu":{"effect":"NoSchedule","value":"true"}},"template":{"id":"tpl-1"},"#
+            + #""vpc":{"id":"vpc-1","subnets":[{"id":"sub-1"}]}}"#
     ) {
         _ = try await $0.sksClusters.nodepools(in: "c-1").create(
             name: "workers",
@@ -116,6 +117,8 @@ func sksClusterCalls(_ call: Call) async throws {
             instanceTypeID: "type-1",
             diskSize: 50,
             taints: ["gpu": .init(value: "true", effect: .noSchedule)],
+            vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-1")]),
+            ipForwarding: true,
             kubeletMaxPods: 200,
             nvidiaDRADriver: true,
             templateID: "tpl-1"
@@ -124,12 +127,18 @@ func sksClusterCalls(_ call: Call) async throws {
     Call(
         "update",
         "PUT /sks-cluster/c-1/nodepool/np-1",
-        body: #"{"cpu-manager-config":{"cpu-manager-policy":"static","kube-reserved":{"cpu":"200m"}}}"#
+        body: #"{"cpu-manager":{"policy":"static","policy-options":["full-pcpus-only"],"reconcile-period":"10s"},"#
+            + #""kube-reserved":{"cpu":"200m"},"system-reserved":{"memory":"512Mi"}}"#
     ) {
         _ = try await $0.sksClusters.nodepools(in: "c-1").update(
             id: "np-1",
-            cpuManagerConfig: .init(policy: .static, kubeReserved: .init(cpu: "200m"))
+            cpuManager: .init(policy: .static, policyOptions: [.fullPCPUsOnly], reconcilePeriod: "10s"),
+            kubeReserved: .init(cpu: "200m"),
+            systemReserved: .init(memory: "512Mi")
         )
+    },
+    Call("detach from VPC", "PUT /sks-cluster/c-1/nodepool/np-1", body: #"{"vpc":{}}"#) {
+        _ = try await $0.sksClusters.nodepools(in: "c-1").detachFromVPC(id: "np-1")
     },
     Call("pin template", "PUT /sks-cluster/c-1/nodepool/np-1", body: #"{"template":{"id":"tpl-2"}}"#) {
         _ = try await $0.sksClusters.nodepools(in: "c-1").update(id: "np-1", templateID: "tpl-2")
@@ -173,6 +182,9 @@ func decodeSKSClusters() async throws {
             + #""taints":{"gpu":{"value":"true","effect":"NoExecute"}},"addons":["storage-lvm"],"#
             + #""kubelet-image-gc":{"high-threshold":85,"low-threshold":80,"min-age":"2m"},"#
             + #""nvidia-mig-profiles":{"a30.24gb":"1g.6gb"},"nvidia-dra-driver":true,"#
+            + #""vpc":{"id":"vpc-1","subnets":[{"id":"sub-1"}]},"ip-forwarding":true,"#
+            + #""cpu-manager":{"policy":"static","policy-options":["align-by-socket"],"reconcile-period":"10s"},"#
+            + #""kube-reserved":{"cpu":"200m","memory":"1Gi"},"system-reserved":{"ephemeral-storage":"1Gi"},"#
             + #""template-selection":"pinned"}]}"#,
         from: "/sks-cluster/c-1"
     ) { try await $0.sksClusters.get(id: "c-1") }
@@ -194,8 +206,13 @@ func decodeSKSClusters() async throws {
             size: 3,
             instancePool: .init(id: "pool-1"),
             taints: ["gpu": .init(value: "true", effect: .noExecute)],
+            vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-1")]),
+            ipForwarding: true,
             addons: [.storageLVM],
             kubeletImageGC: .init(highThreshold: 85, lowThreshold: 80, minAge: "2m"),
+            cpuManager: .init(policy: .static, policyOptions: [.alignBySocket], reconcilePeriod: "10s"),
+            kubeReserved: .init(cpu: "200m", memory: "1Gi"),
+            systemReserved: .init(ephemeralStorage: "1Gi"),
             nvidiaMIGProfiles: ["a30.24gb": "1g.6gb"],
             nvidiaDRADriver: true,
             templateSelection: .pinned

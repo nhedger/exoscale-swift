@@ -29,6 +29,8 @@ public extension Exoscale {
         ///   - antiAffinityGroupIDs: The anti-affinity groups to put the instances in.
         ///   - elasticIPIDs: The Elastic IPs to attach to the instances.
         ///   - privateNetworkIDs: The private networks to attach the instances to.
+        ///   - vpc: The VPC subnets to attach the instances to.
+        ///   - ipForwarding: Whether the instances may forward traffic for other addresses in their VPC.
         ///   - deployTargetID: The dedicated hypervisor to run the instances on.
         ///   - publicIPAssignment: Which public addresses the instances get.
         ///   - ipv6Enabled: Whether the instances get a public IPv6 address.
@@ -50,6 +52,8 @@ public extension Exoscale {
             antiAffinityGroupIDs: [String]? = nil,
             elasticIPIDs: [String]? = nil,
             privateNetworkIDs: [String]? = nil,
+            vpc: VPCReference? = nil,
+            ipForwarding: Bool? = nil,
             deployTargetID: String? = nil,
             publicIPAssignment: Instance.PublicIPAssignment? = nil,
             ipv6Enabled: Bool? = nil,
@@ -71,6 +75,8 @@ public extension Exoscale {
                 "anti-affinity-groups": antiAffinityGroupIDs?.map { ["id": $0] },
                 "elastic-ips": elasticIPIDs?.map { ["id": $0] },
                 "private-networks": privateNetworkIDs?.map { ["id": $0] },
+                "vpc": vpc,
+                "ip-forwarding": ipForwarding,
                 "deploy-target": deployTargetID.map { ["id": $0] },
                 "public-ip-assignment": publicIPAssignment,
                 "ipv6-enabled": ipv6Enabled,
@@ -81,7 +87,8 @@ public extension Exoscale {
         }
 
         /// Updates an instance pool. Only the values passed are changed; existing instances keep
-        /// their settings until they are replaced. Use ``reset(_:id:)`` to clear a setting.
+        /// their settings until they are replaced. Use ``reset(_:id:)`` to clear a setting, such as
+        /// ``InstancePool/Field/vpc`` to detach the instances from their VPC subnets.
         public func update(
             id: String,
             name: String? = nil,
@@ -96,6 +103,8 @@ public extension Exoscale {
             antiAffinityGroupIDs: [String]? = nil,
             elasticIPIDs: [String]? = nil,
             privateNetworkIDs: [String]? = nil,
+            vpc: VPCReference? = nil,
+            ipForwarding: Bool? = nil,
             deployTargetID: String? = nil,
             publicIPAssignment: Instance.PublicIPAssignment? = nil,
             ipv6Enabled: Bool? = nil,
@@ -116,6 +125,8 @@ public extension Exoscale {
                 "anti-affinity-groups": antiAffinityGroupIDs?.map { ["id": $0] },
                 "elastic-ips": elasticIPIDs?.map { ["id": $0] },
                 "private-networks": privateNetworkIDs?.map { ["id": $0] },
+                "vpc": vpc,
+                "ip-forwarding": ipForwarding,
                 "deploy-target": deployTargetID.map { ["id": $0] },
                 "public-ip-assignment": publicIPAssignment,
                 "ipv6-enabled": ipv6Enabled,

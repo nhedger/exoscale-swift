@@ -76,8 +76,10 @@ public extension Exoscale {
         public let name: String?
         /// The subnet's description.
         public let description: String?
-        /// The subnet's IPv4 range, as a CIDR.
+        /// The subnet's IPv4 range, as a CIDR, or an empty string when it has none.
         public let ipv4Block: String?
+        /// The subnet's IPv6 range, as a CIDR, or an empty string when it has none (beta).
+        public let ipv6Block: String?
         /// The IP versions the subnet carries.
         public let addressFamily: AddressFamily?
         /// Whether the addresses are private.
@@ -95,6 +97,7 @@ public extension Exoscale {
             name: String? = nil,
             description: String? = nil,
             ipv4Block: String? = nil,
+            ipv6Block: String? = nil,
             addressFamily: AddressFamily? = nil,
             addressSpace: AddressSpace? = nil,
             instances: [Attachment]? = nil,
@@ -105,6 +108,7 @@ public extension Exoscale {
             self.name = name
             self.description = description
             self.ipv4Block = ipv4Block
+            self.ipv6Block = ipv6Block
             self.addressFamily = addressFamily
             self.addressSpace = addressSpace
             self.instances = instances
@@ -115,6 +119,7 @@ public extension Exoscale {
         enum CodingKeys: String, CodingKey {
             case id, name, description, instances, labels
             case ipv4Block = "ipv4-block"
+            case ipv6Block = "ipv6-block"
             case addressFamily = "addressfamily"
             case addressSpace = "address-space"
             case createdAt = "created-at"
@@ -126,14 +131,19 @@ public extension Exoscale {
             public let id: String?
             /// The instance's name.
             public let name: String?
-            /// The instance's address in the subnet.
+            /// The instance's IPv4 address in the subnet, or an empty string when the subnet has no
+            /// IPv4 range.
             public let ipv4: String?
+            /// The instance's IPv6 address in the subnet, or an empty string when the subnet has no
+            /// IPv6 range (beta).
+            public let ipv6: String?
 
             /// Creates an attachment, for example for previews and tests.
-            public init(id: String? = nil, name: String? = nil, ipv4: String? = nil) {
+            public init(id: String? = nil, name: String? = nil, ipv4: String? = nil, ipv6: String? = nil) {
                 self.id = id
                 self.name = name
                 self.ipv4 = ipv4
+                self.ipv6 = ipv6
             }
         }
 
@@ -149,6 +159,21 @@ public extension Exoscale {
 
             /// Private addresses.
             public static let `private` = AddressSpace(rawValue: "private")
+        }
+    }
+
+    /// A VPC and the subnets of it that the instances of an instance pool or SKS node pool are
+    /// attached to.
+    struct VPCReference: Hashable, Codable, Sendable {
+        /// The VPC's identifier.
+        public let id: String
+        /// The subnets the instances are attached to.
+        public let subnets: [Reference<Subnet>]
+
+        /// Creates a reference, for example to attach an instance pool's instances to subnets.
+        public init(id: String, subnets: [Reference<Subnet>]) {
+            self.id = id
+            self.subnets = subnets
         }
     }
 

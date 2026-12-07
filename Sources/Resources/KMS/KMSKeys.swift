@@ -19,7 +19,7 @@ public extension Exoscale {
         ///
         /// - Parameters:
         ///   - name: A name unique within the organization.
-        ///   - description: The key's description.
+        ///   - description: The key's description, up to 1,024 characters.
         ///   - usage: What the key is used for.
         ///   - keySpec: The key's algorithm and, for asymmetric keys, its curve or modulus size.
         ///   - multiZone: Whether the key can be replicated to other zones.
@@ -44,6 +44,17 @@ public extension Exoscale {
                 "source": source,
                 "xks": externalKey
             ] as JSONBody)
+        }
+
+        /// Changes a key's description. On a multi-zone key, the change reaches its replicas too.
+        ///
+        /// - Parameter description: The new description, up to 1,024 characters.
+        public func updateDescription(id: String, to description: String) async throws {
+            try await client.send(
+                .post,
+                "/kms-key/\(id)/update-description",
+                body: ["description": description] as JSONBody
+            )
         }
 
         /// Enables a disabled key.

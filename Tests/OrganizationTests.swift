@@ -21,7 +21,7 @@ import Testing
         "impact estimate",
         "POST /environmental-impact/estimate",
         body: #"{"metadata":{"disk-size":50},"sku":"compute:*:instance:standard:medium"}"#,
-        response: #"{"impact":{}}"#
+        response: #"{"impact":{},"calculation-date":"2026-11-30"}"#
     ) {
         _ = try await $0.environmentalImpact.estimate(
             sku: "compute:*:instance:standard:medium",
@@ -69,7 +69,7 @@ func decodeImpactReport() async throws {
     let computeJSON = #"{"impact":"# + impact + #","usage":"# + usage
         + #","resources":{"compute:ch-gva-2:instance:standard:medium":"# + skuJSON + "}}"
     let report = try await decode(
-        #"{"impact":"# + impact + #","zones":{"ch-gva-2":{"impact":"# + impact
+        #"{"calculation-date":"2026-11-30","impact":"# + impact + #","zones":{"ch-gva-2":{"impact":"# + impact
             + #","resources":{"compute":"# + computeJSON + "}}}}",
         from: "/environmental-impact/report"
     ) { try await $0.environmentalImpact.report() }
@@ -82,7 +82,8 @@ func decodeImpactReport() async throws {
     )
     #expect(report == .init(
         impact: ["gwp": gwp],
-        zones: ["ch-gva-2": .init(impact: ["gwp": gwp], resources: ["compute": compute])]
+        zones: ["ch-gva-2": .init(impact: ["gwp": gwp], resources: ["compute": compute])],
+        calculationDate: "2026-11-30"
     ))
 }
 
@@ -108,15 +109,18 @@ func decodeEmptyImpactReport(body: String) async throws {
     #expect(report == Exoscale.ImpactReport())
 }
 
-@Test("Impact estimates are keyed by SKU, then by indicator")
+@Test("Impact estimates are keyed by SKU, then by indicator, with their calculation date")
 func decodeImpactEstimate() async throws {
-    let stub =
-        try Stub(
-            json: #"{"impact":{"compute:ch-gva-2:instance:standard:medium":{"gwp":{"unit":"kgCO2e","value":0.02}}}}"#
-        )
+    let stub = try Stub(
+        json: #"{"impact":{"compute:ch-gva-2:instance:standard:medium":{"gwp":{"unit":"kgCO2e","value":0.02}}},"#
+            + #""calculation-date":"2026-11-30"}"#
+    )
     let estimate = try await stub.exoscale.environmentalImpact
         .estimate(sku: "compute:ch-gva-2:instance:standard:medium")
-    #expect(estimate == ["compute:ch-gva-2:instance:standard:medium": ["gwp": .init(unit: "kgCO2e", value: 0.02)]])
+    #expect(estimate == .init(
+        impact: ["compute:ch-gva-2:instance:standard:medium": ["gwp": .init(unit: "kgCO2e", value: 0.02)]],
+        calculationDate: "2026-11-30"
+    ))
 }
 
 @Test("Impact errors carry the API's detail")

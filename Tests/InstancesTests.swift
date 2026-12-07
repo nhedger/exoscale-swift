@@ -21,7 +21,11 @@ private let instanceJSON = """
   "anti-affinity-groups": [{"id": "aag-1"}],
   "elastic-ips": [{"id": "eip-1"}],
   "private-networks": [{"id": "pn-1", "mac-address": "06:00:00:00:00:02"}],
-  "vpc": {"id": "vpc-1", "name": "main", "subnets": [{"id": "sub-1", "name": "a", "ipv4": "10.0.0.5"}]},
+  "vpc": {
+    "id": "vpc-1",
+    "name": "main",
+    "subnets": [{"id": "sub-1", "name": "a", "ipv4": "10.0.0.5", "ipv6": "fd00::5"}]
+  },
   "ip-forwarding": true,
   "ssh-keys": [{"name": "laptop", "fingerprint": "aa:bb"}],
   "user-data": "I2Nsb3VkLWNvbmZpZw==",
@@ -58,7 +62,11 @@ func instanceDecoding() async throws {
         antiAffinityGroups: [.init(id: "aag-1")],
         elasticIPs: [.init(id: "eip-1")],
         privateNetworks: [.init(id: "pn-1", macAddress: "06:00:00:00:00:02")],
-        vpc: .init(id: "vpc-1", name: "main", subnets: [.init(id: "sub-1", name: "a", ipv4: "10.0.0.5")]),
+        vpc: .init(
+            id: "vpc-1",
+            name: "main",
+            subnets: [.init(id: "sub-1", name: "a", ipv4: "10.0.0.5", ipv6: "fd00::5")]
+        ),
         ipForwarding: true,
         sshKeys: [.init(name: "laptop")],
         userData: "I2Nsb3VkLWNvbmZpZw==",
@@ -113,7 +121,7 @@ func createInstance() async throws {
         securityGroupIDs: ["sg-1"],
         publicIPAssignment: .ipv4,
         labels: ["env": "prod"],
-        vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-1")]),
+        vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-1"), .init(id: "sub-2", ipv6: "fd00::7")]),
         ipForwarding: true,
         autoStart: false
     )
@@ -134,7 +142,7 @@ func createInstance() async throws {
     #expect(body["auto-start"] as? Bool == false)
     let vpc = try #require(body["vpc"] as? [String: Any])
     #expect(vpc["id"] as? String == "vpc-1")
-    #expect(vpc["subnets"] as? [[String: String]] == [["id": "sub-1"]])
+    #expect(vpc["subnets"] as? [[String: String]] == [["id": "sub-1"], ["id": "sub-2", "ipv6": "fd00::7"]])
 }
 
 @Test("Updating sends only the values passed")

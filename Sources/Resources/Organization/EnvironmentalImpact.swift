@@ -20,11 +20,23 @@ public extension Exoscale {
         public let impact: [String: ImpactValue]
         /// The impact in each zone, keyed by zone name.
         public let zones: [String: ZoneImpact]
+        /// The day the impact was calculated, such as `2026-11-30`; `nil` for an empty report.
+        public let calculationDate: String?
 
         /// Creates a report, for example for previews and tests.
-        public init(impact: [String: ImpactValue] = [:], zones: [String: ZoneImpact] = [:]) {
+        public init(
+            impact: [String: ImpactValue] = [:],
+            zones: [String: ZoneImpact] = [:],
+            calculationDate: String? = nil
+        ) {
             self.impact = impact
             self.zones = zones
+            self.calculationDate = calculationDate
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case impact, zones
+            case calculationDate = "calculation-date"
         }
 
         /// The impact of the usage in one zone.
@@ -87,6 +99,25 @@ public extension Exoscale {
         }
     }
 
+    /// The estimated environmental impact of one unit of usage of some products.
+    struct ImpactEstimate: Hashable, Codable, Sendable {
+        /// The impact of each matching SKU, keyed by SKU and then by indicator.
+        public let impact: [String: [String: ImpactValue]]
+        /// The day the estimate was calculated, such as `2026-11-30`.
+        public let calculationDate: String?
+
+        /// Creates an estimate, for example for previews and tests.
+        public init(impact: [String: [String: ImpactValue]] = [:], calculationDate: String? = nil) {
+            self.impact = impact
+            self.calculationDate = calculationDate
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case impact
+            case calculationDate = "calculation-date"
+        }
+    }
+
     /// The environmental impact of the organization's usage (beta).
     struct EnvironmentalImpact: Sendable {
         let client: HTTPClient
@@ -111,21 +142,13 @@ public extension Exoscale {
         ///   - sku: A product SKU such as `compute:ch-gva-2:instance:standard:medium`, which may use
         ///     `*` wildcards to match several products.
         ///   - metadata: Product-specific configuration details.
-        /// - Returns: The impact of each matching SKU, keyed by SKU and then by indicator.
-        public func estimate(
-            sku: String,
-            metadata: [String: JSONValue]? = nil
-        ) async throws -> [String: [String: ImpactValue]] {
+        /// - Returns: The impact of each matching SKU and the day it was calculated.
+        public func estimate(sku: String, metadata: [String: JSONValue]? = nil) async throws -> ImpactEstimate {
             try await client.send(
                 .post,
                 "/environmental-impact/estimate",
-                body: ["sku": sku, "metadata": metadata] as JSONBody,
-                as: Estimate.self
-            ).impact
+                body: ["sku": sku, "metadata": metadata] as JSONBody
+            )
         }
     }
-}
-
-private struct Estimate: Decodable {
-    let impact: [String: [String: Exoscale.ImpactValue]]
 }

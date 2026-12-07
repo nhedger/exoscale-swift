@@ -41,6 +41,10 @@ public extension Exoscale {
         public let elasticIPs: [Reference<ElasticIP>]?
         /// The private networks the instances are attached to.
         public let privateNetworks: [Reference<PrivateNetwork>]?
+        /// The VPC subnets the instances are attached to.
+        public let vpc: VPCReference?
+        /// Whether the instances may forward traffic for other addresses in their VPC.
+        public let ipForwarding: Bool?
         /// The SSH keys installed on the instances.
         public let sshKeys: [Reference<SSHKey>]?
         /// The base64-encoded cloud-init user data.
@@ -72,6 +76,8 @@ public extension Exoscale {
             antiAffinityGroups: [Reference<AntiAffinityGroup>]? = nil,
             elasticIPs: [Reference<ElasticIP>]? = nil,
             privateNetworks: [Reference<PrivateNetwork>]? = nil,
+            vpc: VPCReference? = nil,
+            ipForwarding: Bool? = nil,
             sshKeys: [Reference<SSHKey>]? = nil,
             userData: String? = nil,
             deployTarget: Reference<DeployTarget>? = nil,
@@ -97,6 +103,8 @@ public extension Exoscale {
             self.antiAffinityGroups = antiAffinityGroups
             self.elasticIPs = elasticIPs
             self.privateNetworks = privateNetworks
+            self.vpc = vpc
+            self.ipForwarding = ipForwarding
             self.sshKeys = sshKeys
             self.userData = userData
             self.deployTarget = deployTarget
@@ -104,7 +112,7 @@ public extension Exoscale {
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, name, description, state, size, instances, manager, template, labels
+            case id, name, description, state, size, instances, manager, template, labels, vpc
             case errorReason = "error-reason"
             case minAvailable = "min-available"
             case instancePrefix = "instance-prefix"
@@ -116,6 +124,7 @@ public extension Exoscale {
             case antiAffinityGroups = "anti-affinity-groups"
             case elasticIPs = "elastic-ips"
             case privateNetworks = "private-networks"
+            case ipForwarding = "ip-forwarding"
             case sshKeys = "ssh-keys"
             case userData = "user-data"
             case deployTarget = "deploy-target"
@@ -193,6 +202,8 @@ public extension Exoscale.InstancePool {
         public static let description = Field(rawValue: "description")
         /// The Elastic IPs.
         public static let elasticIPs = Field(rawValue: "elastic-ips")
+        /// Whether instances may forward traffic for other addresses in their VPC.
+        public static let ipForwarding = Field(rawValue: "ip-forwarding")
         /// Whether instances get a public IPv6 address.
         public static let ipv6Enabled = Field(rawValue: "ipv6-enabled")
         /// The labels.
@@ -205,5 +216,7 @@ public extension Exoscale.InstancePool {
         public static let sshKey = Field(rawValue: "ssh-key")
         /// The cloud-init user data.
         public static let userData = Field(rawValue: "user-data")
+        /// The VPC subnets, detaching the instances from them.
+        public static let vpc = Field(rawValue: "vpc")
     }
 }

@@ -28,6 +28,9 @@ private let context = Data("ctx".utf8)
             externalKey: .init(externalKeyID: "x-1", xksID: "ks-1")
         )
     },
+    Call("update description", "POST /kms-key/k-1/update-description", body: #"{"description":"Signs releases"}"#) {
+        try await $0.kmsKeys.updateDescription(id: "k-1", to: "Signs releases")
+    },
     Call("enable", "POST /kms-key/k-1/enable") { try await $0.kmsKeys.enable(id: "k-1") },
     Call("disable", "POST /kms-key/k-1/disable") { try await $0.kmsKeys.disable(id: "k-1") },
     Call("replicate", "POST /kms-key/k-1/replicate", body: #"{"zone":"de-fra-1"}"#) {

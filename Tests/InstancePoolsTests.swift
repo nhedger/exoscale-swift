@@ -10,8 +10,9 @@ import Testing
     Call(
         "create",
         "POST /instance-pool",
-        body: #"{"disk-size":20,"instance-type":{"id":"type-1"},"name":"web","private-networks":[{"id":"pn-1"}],"#
-            + #""size":3,"ssh-keys":[{"name":"laptop"}],"template":{"id":"tpl-1"}}"#
+        body: #"{"disk-size":20,"instance-type":{"id":"type-1"},"ip-forwarding":true,"name":"web","#
+            + #""private-networks":[{"id":"pn-1"}],"size":3,"ssh-keys":[{"name":"laptop"}],"template":{"id":"tpl-1"},"#
+            + #""vpc":{"id":"vpc-1","subnets":[{"id":"sub-1"},{"id":"sub-2"}]}}"#
     ) {
         _ = try await $0.instancePools.create(
             name: "web",
@@ -20,14 +21,33 @@ import Testing
             templateID: "tpl-1",
             diskSize: 20,
             sshKeys: ["laptop"],
-            privateNetworkIDs: ["pn-1"]
+            privateNetworkIDs: ["pn-1"],
+            vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-1"), .init(id: "sub-2")]),
+            ipForwarding: true
         )
     },
     Call("update", "PUT /instance-pool/pool-1", body: #"{"min-available":1,"template":{"id":"tpl-2"}}"#) {
         _ = try await $0.instancePools.update(id: "pool-1", templateID: "tpl-2", minAvailable: 1)
     },
+    Call(
+        "update VPC",
+        "PUT /instance-pool/pool-1",
+        body: #"{"ip-forwarding":false,"vpc":{"id":"vpc-1","subnets":[{"id":"sub-2"}]}}"#
+    ) {
+        _ = try await $0.instancePools.update(
+            id: "pool-1",
+            vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-2")]),
+            ipForwarding: false
+        )
+    },
     Call("reset", "DELETE /instance-pool/pool-1/security-groups") {
         _ = try await $0.instancePools.reset(.securityGroups, id: "pool-1")
+    },
+    Call("reset VPC", "DELETE /instance-pool/pool-1/vpc") {
+        _ = try await $0.instancePools.reset(.vpc, id: "pool-1")
+    },
+    Call("reset IP forwarding", "DELETE /instance-pool/pool-1/ip-forwarding") {
+        _ = try await $0.instancePools.reset(.ipForwarding, id: "pool-1")
     },
     Call("scale", "PUT /instance-pool/pool-1:scale", body: #"{"size":5}"#) {
         _ = try await $0.instancePools.scale(id: "pool-1", size: 5)
@@ -48,7 +68,8 @@ func decodeInstancePools() async throws {
             + #""error-reason":{"cause":"quota","type":"quota-exceeded","job-id":"job-1"},"#
             + #""instances":[{"id":"i-1"}],"instance-prefix":"web","instance-type":{"id":"type-1"},"#
             + #""template":{"id":"tpl-1"},"disk-size":20,"manager":{"id":"np-1","type":"sks-nodepool"},"#
-            + #""private-networks":[{"id":"pn-1"}],"ssh-keys":[{"name":"laptop"}],"ipv6-enabled":true}"#,
+            + #""private-networks":[{"id":"pn-1"}],"ssh-keys":[{"name":"laptop"}],"ipv6-enabled":true,"#
+            + #""vpc":{"id":"vpc-1","subnets":[{"id":"sub-1"}]},"ip-forwarding":true}"#,
         from: "/instance-pool/pool-1"
     ) { try await $0.instancePools.get(id: "pool-1") }
     #expect(pool == .init(
@@ -66,6 +87,8 @@ func decodeInstancePools() async throws {
         diskSize: 20,
         ipv6Enabled: true,
         privateNetworks: [.init(id: "pn-1")],
+        vpc: .init(id: "vpc-1", subnets: [.init(id: "sub-1")]),
+        ipForwarding: true,
         sshKeys: [.init(name: "laptop")]
     ))
 }
