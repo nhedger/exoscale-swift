@@ -125,7 +125,7 @@ public final class Exoscale: Sendable {
         KMSKeys(client: client)
     }
 
-    /// Network load balancers, spreading traffic across the instances of instance pools.
+    /// Network load balancers, spreading traffic across instances of instance pools or chosen by label.
     public var loadBalancers: LoadBalancers {
         LoadBalancers(client: client)
     }
@@ -145,7 +145,8 @@ public final class Exoscale: Sendable {
         OrganizationPolicy(client: client)
     }
 
-    /// Private networks: layer 2 networks between instances in a zone.
+    /// Private networks: layer 2 networks between instances in a zone. Deprecated by Exoscale in
+    /// favor of ``vpcs``.
     public var privateNetworks: PrivateNetworks {
         PrivateNetworks(client: client)
     }

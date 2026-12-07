@@ -14,6 +14,8 @@ public extension Exoscale {
         }
 
         /// Creates a VPC.
+        ///
+        /// - Parameter name: The VPC's name, unique within its zone.
         public func create(
             name: String,
             description: String? = nil,
@@ -81,8 +83,9 @@ public extension Exoscale {
         /// Creates a subnet with private IPv4 addresses.
         ///
         /// - Parameters:
-        ///   - name: The subnet's name.
-        ///   - ipv4Block: The subnet's IPv4 range, as a CIDR. Defaults to a free one.
+        ///   - name: The subnet's name, unique within the VPC.
+        ///   - ipv4Block: The subnet's IPv4 range, as a CIDR, which must not overlap the VPC's other
+        ///     ranges. Defaults to a free one.
         ///   - description: The subnet's description.
         ///   - labels: Labels to attach.
         public func create(

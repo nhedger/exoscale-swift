@@ -74,7 +74,8 @@ func instanceDecoding() async throws {
 @Test("Listing sends its filters and accepts a missing list")
 func listInstances() async throws {
     let stub = try Stub(
-        StubResponse(body: #"{"instances":[{"id":"i-1","name":"web-1","state":"stopped"},{"id":"i-2"}]}"#),
+        StubResponse(body: #"{"instances":[{"id":"i-1","name":"web-1","state":"stopped"},"#
+            + #"{"id":"i-2","state":"rebooting"},{"id":"i-3","state":"resetting"}]}"#),
         StubResponse(body: "{}")
     )
     let instances = try await stub.exoscale.instances.list(
@@ -84,7 +85,11 @@ func listInstances() async throws {
     )
     let none = try await stub.exoscale.instances.list()
 
-    #expect(instances == [.init(id: "i-1", name: "web-1", state: .stopped), .init(id: "i-2")])
+    #expect(instances == [
+        .init(id: "i-1", name: "web-1", state: .stopped),
+        .init(id: "i-2", state: .rebooting),
+        .init(id: "i-3", state: .resetting)
+    ])
     #expect(none.isEmpty)
     #expect(stub.requests[0].endpoint == "GET /instance")
     #expect(stub.requests[0].formDecodedQuery == [

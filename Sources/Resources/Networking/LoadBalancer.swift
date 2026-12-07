@@ -1,7 +1,7 @@
 import Foundation
 
 public extension Exoscale {
-    /// A network load balancer, spreading traffic across the instances of instance pools.
+    /// A network load balancer, spreading traffic across instances of instance pools or chosen by label.
     struct LoadBalancer: Hashable, Codable, Sendable {
         /// The load balancer's identifier.
         public let id: String
@@ -80,7 +80,7 @@ public extension Exoscale.LoadBalancer {
         public static let error = State(rawValue: "error")
     }
 
-    /// A port on a load balancer and the instance pool its traffic goes to.
+    /// A port on a load balancer and the instances its traffic goes to.
     struct Service: Hashable, Codable, Sendable {
         /// The service's identifier.
         public let id: String
@@ -100,6 +100,10 @@ public extension Exoscale.LoadBalancer {
         public let targetPort: Int?
         /// The instance pool receiving the traffic.
         public let instancePool: Exoscale.Reference<Exoscale.InstancePool>?
+        /// The labels of the instances receiving the traffic.
+        public let labelSelector: LabelSelector?
+        /// The instances receiving the traffic, from the instance pool and the label selector.
+        public let instances: [Backend]?
         /// The health check deciding which instances receive traffic.
         public let healthcheck: Healthcheck?
         /// The latest health check result of each instance.
@@ -116,6 +120,8 @@ public extension Exoscale.LoadBalancer {
             port: Int? = nil,
             targetPort: Int? = nil,
             instancePool: Exoscale.Reference<Exoscale.InstancePool>? = nil,
+            labelSelector: LabelSelector? = nil,
+            instances: [Backend]? = nil,
             healthcheck: Healthcheck? = nil,
             healthcheckStatus: [ServerStatus]? = nil
         ) {
@@ -128,14 +134,51 @@ public extension Exoscale.LoadBalancer {
             self.port = port
             self.targetPort = targetPort
             self.instancePool = instancePool
+            self.labelSelector = labelSelector
+            self.instances = instances
             self.healthcheck = healthcheck
             self.healthcheckStatus = healthcheckStatus
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, name, description, state, `protocol`, strategy, port, healthcheck
+            case id, name, description, state, `protocol`, strategy, port, instances, healthcheck
             case targetPort = "target-port"
             case instancePool = "instance-pool"
+            case labelSelector = "label-selector"
+            case healthcheckStatus = "healthcheck-status"
+        }
+    }
+
+    /// The labels an instance must all carry to receive a service's traffic.
+    struct LabelSelector: Hashable, Codable, Sendable {
+        /// The labels.
+        public let labels: [String: String]
+
+        /// Creates a label selector.
+        public init(labels: [String: String]) {
+            self.labels = labels
+        }
+    }
+
+    /// An instance receiving a service's traffic.
+    struct Backend: Hashable, Codable, Sendable {
+        /// The instance's identifier.
+        public let id: String?
+        /// The address traffic is sent to.
+        public let publicIP: String?
+        /// Whether the instance's latest health check succeeded.
+        public let healthcheckStatus: ServerStatus.Result?
+
+        /// Creates a backend, for example for previews and tests.
+        public init(id: String? = nil, publicIP: String? = nil, healthcheckStatus: ServerStatus.Result? = nil) {
+            self.id = id
+            self.publicIP = publicIP
+            self.healthcheckStatus = healthcheckStatus
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case publicIP = "public-ip"
             case healthcheckStatus = "healthcheck-status"
         }
     }

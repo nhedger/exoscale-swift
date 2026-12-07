@@ -116,6 +116,27 @@ func decodeClickHouseACLs() async throws {
     )])
 }
 
+@Test("Upgrade checks decode their versions and duration")
+func decodeUpgradeChecks() async throws {
+    let mysql = try Stub(json: #"{"id":"t-1","task-type":"upgrade-check","success":true,"duration-seconds":12.5,"#
+        + #""source-mysql-version":"8.0","target-mysql-version":"8.4"}"#)
+    #expect(try await mysql.exoscale.dbaas.mysql.checkUpgrade(name: "db-1", toVersion: "8.4") == .init(
+        id: "t-1",
+        taskType: "upgrade-check",
+        success: true,
+        duration: 12.5,
+        sourceMySQLVersion: "8.0",
+        targetMySQLVersion: "8.4"
+    ))
+
+    let postgres = try Stub(json: #"{"id":"t-2","source-pg-version":"16","target-pg-version":"18"}"#)
+    #expect(try await postgres.exoscale.dbaas.postgres.checkUpgrade(name: "db-1", toVersion: "18") == .init(
+        id: "t-2",
+        sourcePostgresVersion: "16",
+        targetPostgresVersion: "18"
+    ))
+}
+
 @Test("External endpoints decode their settings")
 func decodeExternalEndpoints() async throws {
     let endpoint = try await decode(

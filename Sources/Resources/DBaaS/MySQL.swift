@@ -220,6 +220,15 @@ public extension Exoscale {
             try await calls.stopMigration(name)
         }
 
+        /// Checks whether a service can be upgraded to a major version. The check runs as a task.
+        public func checkUpgrade(name: String, toVersion version: String) async throws -> DBaaSService.Task {
+            try await client.send(
+                .post,
+                "/dbaas-mysql/\(name)/upgrade-check",
+                body: ["target-version": version] as JSONBody
+            )
+        }
+
         /// Allows writes again for a while on a service made read-only by a full disk, so data can be
         /// deleted.
         public func enableWrites(name: String) async throws -> Operation {

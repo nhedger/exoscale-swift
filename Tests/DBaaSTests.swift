@@ -163,6 +163,10 @@ func postgresCalls(_ call: Call) async throws {
     Call("MySQL update", "PUT /dbaas-mysql/db-1", body: #"{"binlog-retention-period":600}"#) {
         _ = try await $0.dbaas.mysql.update(name: "db-1", binlogRetentionPeriod: 600)
     },
+    Call("MySQL upgrade check", "POST /dbaas-mysql/db-1/upgrade-check", body: #"{"target-version":"8.4"}"#,
+         response: "{}") {
+        _ = try await $0.dbaas.mysql.checkUpgrade(name: "db-1", toVersion: "8.4")
+    },
     Call("MySQL enable writes", "PUT /dbaas-mysql/db-1/enable/writes") {
         _ = try await $0.dbaas.mysql.enableWrites(name: "db-1")
     },
