@@ -27260,8 +27260,8 @@
                     "description": "Resource labels"
                   },
                   "name": {
-                    "description": "Instance name",
-                    "maxLength": 255,
+                    "description": "Instance name, used as the hostname (RFC 1123)",
+                    "maxLength": 253,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -28198,8 +28198,8 @@
                     "nullable": true
                   },
                   "name": {
-                    "description": "Instance name",
-                    "maxLength": 255,
+                    "description": "Instance name, used as the hostname (RFC 1123)",
+                    "maxLength": 253,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -35518,7 +35518,7 @@
       "x-weight": 420
     },
     {
-      "description": "[BETA] Operations for KMS External Key Store management.",
+      "description": "Operations for KMS External Key Store management.",
       "name": "key-store",
       "parent": "kms",
       "x-display-name": "External Key Store",
