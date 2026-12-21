@@ -15,9 +15,10 @@ public extension Exoscale {
         /// Encrypts data with a key.
         ///
         /// - Parameters:
-        ///   - plaintext: The data to encrypt.
+        ///   - plaintext: The data to encrypt, from 1 to 4,096 bytes.
         ///   - keyID: The key's identifier.
-        ///   - context: Additional authenticated data, which decrypting must pass again.
+        ///   - context: Additional authenticated data, up to 6,144 bytes, which decrypting must pass
+        ///     again.
         ///   - algorithm: The encryption algorithm. The API picks it from the key by default.
         /// - Returns: The ciphertext.
         public func encrypt(
@@ -62,7 +63,8 @@ public extension Exoscale {
         ///   - sourceKeyID: The key the data is encrypted with.
         ///   - destinationKeyID: The key to encrypt the data with.
         ///   - sourceContext: The additional authenticated data passed when encrypting.
-        ///   - destinationContext: Additional authenticated data for the new ciphertext.
+        ///   - destinationContext: Additional authenticated data for the new ciphertext, up to 6,144
+        ///     bytes.
         ///   - sourceAlgorithm: The algorithm the data is encrypted with.
         ///   - destinationAlgorithm: The algorithm to encrypt the data with.
         /// - Returns: The new ciphertext.
@@ -100,7 +102,7 @@ public extension Exoscale {
         ///   - keyID: The identifier of the key that encrypts the data key.
         ///   - spec: The data key's specification.
         ///   - byteCount: The data key's length in bytes, instead of a specification.
-        ///   - context: Additional authenticated data for the encrypted data key.
+        ///   - context: Additional authenticated data for the encrypted data key, up to 6,144 bytes.
         public func generateDataKey(
             with keyID: String,
             spec: DataKey.Spec? = nil,

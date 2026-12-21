@@ -113,6 +113,8 @@ public extension Exoscale.AIModel {
         public static let deprecated = LifecycleStatus(rawValue: "deprecated")
         /// The model is no longer supported.
         public static let endOfLife = LifecycleStatus(rawValue: "eol")
+        /// The model is for Exoscale's internal use.
+        public static let `internal` = LifecycleStatus(rawValue: "internal")
     }
 }
 

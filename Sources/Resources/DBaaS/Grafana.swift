@@ -91,6 +91,7 @@ public extension Exoscale {
         /// - Parameters:
         ///   - name: The service's name, unique within the organization.
         ///   - plan: The plan, from ``DBaaS/serviceType(name:)``.
+        ///   - version: The Grafana major version, such as `12`.
         ///   - maintenance: When maintenance happens.
         ///   - ipFilter: The networks allowed to connect, as CIDRs.
         ///   - terminationProtection: Whether to protect the service against deletion.
@@ -99,6 +100,7 @@ public extension Exoscale {
         public func create(
             name: String,
             plan: String,
+            version: String? = nil,
             maintenance: DBaaSService.Maintenance? = nil,
             ipFilter: [String]? = nil,
             terminationProtection: Bool? = nil,
@@ -107,6 +109,7 @@ public extension Exoscale {
         ) async throws -> Operation {
             try await calls.create(name, body: [
                 "plan": plan,
+                "version": version,
                 "maintenance": maintenance,
                 "ip-filter": ipFilter,
                 "termination-protection": terminationProtection,
@@ -119,6 +122,7 @@ public extension Exoscale {
         public func update(
             name: String,
             plan: String? = nil,
+            version: String? = nil,
             maintenance: DBaaSService.Maintenance? = nil,
             ipFilter: [String]? = nil,
             terminationProtection: Bool? = nil,
@@ -126,6 +130,7 @@ public extension Exoscale {
         ) async throws -> Operation {
             try await calls.update(name, body: [
                 "plan": plan,
+                "version": version,
                 "maintenance": maintenance,
                 "ip-filter": ipFilter,
                 "termination-protection": terminationProtection,

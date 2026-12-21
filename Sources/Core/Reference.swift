@@ -16,9 +16,11 @@ public extension Exoscale {
     }
 }
 
-extension [String: String] {
-    /// Labels as the API expects them in a query: `key:value` pairs separated by commas.
-    var labelFilter: String? {
-        isEmpty ? nil : map { "\($0.key):\($0.value)" }.sorted().joined(separator: ",")
+extension [String: String?] {
+    /// Adds a label filter as the API expects it in a query: one `labels[key]=value` parameter
+    /// per label.
+    func filtering(labels: [String: String]?) -> Self {
+        let parameters = (labels ?? [:]).map { key, value -> (String, String?) in ("labels[\(key)]", value) }
+        return merging(parameters) { $1 }
     }
 }

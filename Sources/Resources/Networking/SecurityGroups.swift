@@ -5,12 +5,17 @@ public extension Exoscale {
 
         /// Lists security groups.
         ///
-        /// - Parameter visibility: Only the organization's own groups, or only public ones.
-        public func list(visibility: SecurityGroup.Visibility? = nil) async throws -> [SecurityGroup] {
+        /// - Parameters:
+        ///   - visibility: Only the organization's own groups, or only public ones.
+        ///   - labels: Only groups with all these labels.
+        public func list(
+            visibility: SecurityGroup.Visibility? = nil,
+            labels: [String: String]? = nil
+        ) async throws -> [SecurityGroup] {
             try await client.send(
                 .get,
                 "/security-group",
-                query: ["visibility": visibility?.rawValue],
+                query: ["visibility": visibility?.rawValue].filtering(labels: labels),
                 unwrapping: "security-groups"
             )
         }
@@ -21,20 +26,35 @@ public extension Exoscale {
         }
 
         /// Creates a security group.
-        public func create(name: String, description: String? = nil) async throws -> Operation {
+        public func create(
+            name: String,
+            description: String? = nil,
+            labels: [String: String]? = nil
+        ) async throws -> Operation {
             try await client.send(
                 .post,
                 "/security-group",
-                body: ["name": name, "description": description] as JSONBody
+                body: ["name": name, "description": description, "labels": labels] as JSONBody
             )
         }
 
         /// Updates a security group. Only the values passed are changed.
-        public func update(id: String, name: String? = nil, description: String? = nil) async throws -> Operation {
+        ///
+        /// - Parameters:
+        ///   - id: The security group's identifier.
+        ///   - name: A new name.
+        ///   - description: A new description.
+        ///   - labels: New labels, replacing the current ones.
+        public func update(
+            id: String,
+            name: String? = nil,
+            description: String? = nil,
+            labels: [String: String]? = nil
+        ) async throws -> Operation {
             try await client.send(
                 .put,
                 "/security-group/\(id)",
-                body: ["name": name, "description": description] as JSONBody
+                body: ["name": name, "description": description, "labels": labels] as JSONBody
             )
         }
 

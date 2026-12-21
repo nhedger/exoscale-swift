@@ -115,7 +115,7 @@ public final class Exoscale: Sendable {
         InstanceTypes(client: client)
     }
 
-    /// External key stores, whose keys are held outside Exoscale (beta).
+    /// External key stores, whose keys are held outside Exoscale.
     public var keyStores: KeyStores {
         KeyStores(client: client)
     }

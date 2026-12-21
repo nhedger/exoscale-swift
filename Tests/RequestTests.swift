@@ -22,7 +22,7 @@ func pathEncoding(id: String, path: String) throws {
 }
 
 @Test("Empty, . and .. identifiers are rejected before sending", arguments: ["", ".", ".."])
-func invalidPathComponents(id: String) throws {
+func invalidPathComponents(id: String) {
     #expect(throws: Exoscale.ClientError.invalidPathComponent(id)) {
         try client().makeRequest(.get, "/instance/\(id)")
     }

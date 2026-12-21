@@ -1,6 +1,85 @@
 {
   "components": {
     "schemas": {
+      "AblaufOperationState": {
+        "enum": [
+          "pending",
+          "success",
+          "failure",
+          "timeout"
+        ],
+        "type": "string"
+      },
+      "AblaufProblem": {
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title"
+        ],
+        "type": "object"
+      },
+      "AblaufPublicOperation": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unknown",
+              "unavailable",
+              "interrupted",
+              "incorrect",
+              "forbidden",
+              "unsupported",
+              "not-found",
+              "conflict",
+              "fault",
+              "busy",
+              "partial"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "link": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "link",
+              "command"
+            ],
+            "type": "object"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AblaufOperationState"
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ],
+        "type": "object"
+      },
       "access-key": {
         "description": "IAM Access Key",
         "properties": {
@@ -521,8 +600,9 @@
             "type": "string"
           },
           "replicas": {
-            "description": "Number of replicas (>=1)",
+            "description": "Number of replicas (1-100)",
             "format": "int64",
+            "maximum": 100,
             "minimum": 1,
             "type": "integer"
           }
@@ -596,12 +676,14 @@
             "type": "boolean"
           },
           "name": {
-            "description": "A human-readable display name uniquely identifying the KMS key within the tenant space.",
+            "description": "A human-readable display name uniquely identifying the KMS key within the tenant space (1 to 256 characters).",
+            "maxLength": 256,
+            "minLength": 1,
             "type": "string"
           },
           "source": {
             "default": "exoscale-kms",
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -664,7 +746,7 @@
             "$ref": "#/components/schemas/key-rotation-config"
           },
           "source": {
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -2145,6 +2227,14 @@
         ],
         "type": "object"
       },
+      "dbaas-grafana-target-versions": {
+        "enum": [
+          "12",
+          "13",
+          "11"
+        ],
+        "type": "string"
+      },
       "dbaas-integration": {
         "properties": {
           "description": {
@@ -2554,6 +2644,7 @@
       },
       "dbaas-pg-target-versions": {
         "enum": [
+          "19",
           "17",
           "15",
           "18",
@@ -5836,14 +5927,17 @@
             "type": "string"
           },
           "encryption-context": {
-            "description": "Base64-encoded bytes to be used as the Additional Authenticated Data (AAD) for encryption integrity.",
+            "description": "Base64-encoded bytes to be used as the Additional Authenticated Data (AAD) for encryption integrity (up to 6144 decoded bytes).",
             "format": "byte",
+            "maxLength": 8192,
             "nullable": true,
             "type": "string"
           },
           "plaintext": {
-            "description": "The Base64-encoded plaintext data you wish to encrypt.",
+            "description": "The Base64-encoded plaintext data you wish to encrypt (1-4096 decoded bytes).",
             "format": "byte",
+            "maxLength": 5464,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -6242,8 +6336,9 @@
             "type": "integer"
           },
           "encryption-context": {
-            "description": "Base64-encoded Additional Authenticated Data binding key generation parameters securely to operational scope.",
+            "description": "Base64-encoded Additional Authenticated Data binding key generation parameters securely to operational scope (up to 6144 decoded bytes).",
             "format": "byte",
+            "maxLength": 8192,
             "nullable": true,
             "type": "string"
           },
@@ -6609,7 +6704,7 @@
             "$ref": "#/components/schemas/key-rotation-config"
           },
           "source": {
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -6685,6 +6780,7 @@
               "active",
               "deprecated",
               "eol",
+              "internal",
               null
             ],
             "type": [
@@ -7144,7 +7240,7 @@
         "type": "object"
       },
       "inference-engine-version": {
-        "default": "0.34.0",
+        "default": "0.35.0",
         "description": "Inference engine version",
         "enum": [
           "0.12.0",
@@ -7174,7 +7270,8 @@
           "0.31.0",
           "0.32.0",
           "0.33.0",
-          "0.34.0"
+          "0.34.0",
+          "0.35.0"
         ],
         "type": "string"
       },
@@ -12565,7 +12662,7 @@
             "$ref": "#/components/schemas/key-rotation-config"
           },
           "source": {
-            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store ([BETA]).",
+            "description": "Indicates the source of the key material, either generated and held within Exoscale KMS, or backed by an external key store.",
             "enum": [
               "exoscale-kms",
               "external-key-store"
@@ -12647,6 +12744,7 @@
               "active",
               "deprecated",
               "eol",
+              "internal",
               null
             ],
             "type": [
@@ -13362,16 +13460,15 @@
         },
         "type": "object"
       },
-      "org-consumption-quota-response": {
-        "description": "Per-org Unit Of Measurement (UOM) consumption quota response",
+      "org-rate-limit-response": {
+        "description": "Organization rate limit multiplier. Set to 1 to use model defaults.",
         "properties": {
-          "quota-uom-per-minute": {
-            "description": "Per-org Unit Of Measurement (UOM) consumption quota (UOM/min). Null means unlimited. UOM represents weighted units across different AI workloads (e.g., tokens for LLMs, minutes for TTS, pages for OCR).",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
+          "rate-limit-multiplier": {
+            "description": "Multiplier applied to every public model limit; 1 uses defaults.",
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.1,
+            "type": "number"
           }
         },
         "type": "object"
@@ -13649,8 +13746,9 @@
                 "type": "string"
               },
               "encryption-context": {
-                "description": "Optional new Base64-encoded encryption context to apply under the target destination envelope.",
+                "description": "Optional new Base64-encoded encryption context to apply under the target destination envelope (up to 6144 decoded bytes).",
                 "format": "byte",
+                "maxLength": 8192,
                 "nullable": true,
                 "type": "string"
               },
@@ -13908,8 +14006,9 @@
         "description": "Scale AI deployment",
         "properties": {
           "replicas": {
-            "description": "Number of replicas (>=0)",
+            "description": "Number of replicas (0-100)",
             "format": "int64",
+            "maximum": 100,
             "minimum": 0,
             "type": "integer"
           }
@@ -13962,6 +14061,10 @@
             "format": "uuid",
             "readOnly": true,
             "type": "string"
+          },
+          "labels": {
+            "$ref": "#/components/schemas/labels",
+            "description": "Resource labels"
           },
           "name": {
             "description": "Security Group name",
@@ -14102,20 +14205,6 @@
             "maximum": 65535,
             "minimum": 1,
             "type": "integer"
-          }
-        },
-        "type": "object"
-      },
-      "set-org-consumption-quota-request": {
-        "description": "Request to set per-org Unit Of Measurement (UOM) consumption quota",
-        "properties": {
-          "quota-uom-per-minute": {
-            "description": "Per-org Unit Of Measurement (UOM) consumption quota (UOM/min). Pass null to remove the limit. UOM represents weighted units across different AI workloads (e.g., tokens for LLMs, minutes for TTS, pages for OCR).",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
           }
         },
         "type": "object"
@@ -15236,10 +15325,11 @@
         "description": "Update AI deployment",
         "properties": {
           "inference-engine-parameters": {
-            "description": "Optional extra inference engine server CLI args",
+            "description": "Extra CLI arguments for the inference engine server. A list replaces the current arguments. An empty list removes all the arguments. Null or no value keeps the current arguments.",
             "items": {
               "type": "string"
             },
+            "nullable": true,
             "type": "array"
           },
           "inference-engine-version": {
@@ -15504,17 +15594,17 @@
         "type": "object"
       },
       "xks-key": {
-        "description": "[BETA] External key store reference of a KMS Key with source `external-key-store`.",
+        "description": "External key store reference of a KMS Key with source `external-key-store`.",
         "properties": {
           "external-key-id": {
-            "description": "[BETA] The identifier of the key as known to the external key store, used to reference the key material outside of Exoscale.",
+            "description": "The identifier of the key as known to the external key store, used to reference the key material outside of Exoscale.",
             "maxLength": 128,
             "minLength": 1,
             "pattern": "^[a-zA-Z0-9_.-]+$",
             "type": "string"
           },
           "xks-id": {
-            "description": "[BETA] The Exoscale-generated id of the external key store resource that this key is associated with.",
+            "description": "The Exoscale-generated id of the external key store resource that this key is associated with.",
             "format": "uuid",
             "type": "string"
           }
@@ -15526,14 +15616,14 @@
         "type": "object"
       },
       "xks-proxy-error-detail": {
-        "description": "[BETA] Error reported by the customer-managed XKS proxy of an external key store.",
+        "description": "Error reported by the customer-managed XKS proxy of an external key store.",
         "properties": {
           "error-message": {
-            "description": "[BETA] Optional bounded XKS proxy `errorMessage`.",
+            "description": "Optional bounded XKS proxy `errorMessage`.",
             "type": "string"
           },
           "error-name": {
-            "description": "[BETA] XKS proxy `errorName` from a valid proxy error envelope.",
+            "description": "XKS proxy `errorName` from a valid proxy error envelope.",
             "type": "string"
           }
         },
@@ -16573,17 +16663,17 @@
         ]
       }
     },
-    "/ai/quota": {
+    "/ai/rate-limit": {
       "get": {
-        "description": "Get per-org Unit Of Measurement (UOM) consumption quota (UOM/min). Null means unlimited. UOM represents weighted units across different AI workloads (e.g., tokens for LLMs, minutes for TTS, pages for OCR).",
-        "operationId": "get-user-org-consumption-quota",
+        "description": "Organization rate limit multiplier. Set to 1 to use model defaults.",
+        "operationId": "get-user-org-rate-limit",
         "parameters": [],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/org-consumption-quota-response"
+                  "$ref": "#/components/schemas/org-rate-limit-response"
                 }
               }
             },
@@ -16600,7 +16690,7 @@
             "description": "Not Found"
           }
         },
-        "summary": "[BETA] Get Organization Consumption Quota",
+        "summary": "[BETA] Get Organization Rate Limit",
         "tags": [
           "ai-api-key"
         ]
@@ -19347,6 +19437,10 @@
                   "termination-protection": {
                     "description": "Service is protected against termination and powering off",
                     "type": "boolean"
+                  },
+                  "version": {
+                    "$ref": "#/components/schemas/dbaas-grafana-target-versions",
+                    "description": "Grafana major version"
                   }
                 },
                 "required": [
@@ -19443,6 +19537,10 @@
                   "termination-protection": {
                     "description": "Service is protected against termination and powering off",
                     "type": "boolean"
+                  },
+                  "version": {
+                    "description": "Grafana major version",
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -27083,7 +27181,23 @@
             "name": "labels",
             "required": false,
             "schema": {
-              "type": "string"
+              "description": "Labels to filter on, either as a legacy space-separated `key=value` string (`labels=env=prod team=sre`) or as deepObject `labels[<key>]=<value>` query parameters; each key and value is at most 255 characters, malformed entries are rejected",
+              "oneOf": [
+                {
+                  "description": "Legacy filter: a space-separated list of `key=value` pairs, e.g. `env=prod team=sre`.",
+                  "example": "env=prod team=sre",
+                  "pattern": "^([^\\s=]{1,255}=[^\\s=]{1,255})( [^\\s=]{1,255}=[^\\s=]{1,255})*$",
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": {
+                    "maxLength": 255,
+                    "type": "string"
+                  },
+                  "description": "Filter sent as `labels[<key>]=<value>` query parameters (e.g. `labels[env]=prod`).",
+                  "type": "object"
+                }
+              ]
             }
           }
         ],
@@ -27260,8 +27374,8 @@
                     "description": "Resource labels"
                   },
                   "name": {
-                    "description": "Instance name",
-                    "maxLength": 255,
+                    "description": "Instance name, used as the hostname (RFC 1123)",
+                    "maxLength": 253,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -28067,6 +28181,7 @@
             "description": "200"
           }
         },
+        "security": [],
         "summary": "List Compute instance Types",
         "tags": [
           "instance-type"
@@ -28198,8 +28313,8 @@
                     "nullable": true
                   },
                   "name": {
-                    "description": "Instance name",
-                    "maxLength": 255,
+                    "description": "Instance name, used as the hostname (RFC 1123)",
+                    "maxLength": 253,
                     "minLength": 1,
                     "type": "string"
                   },
@@ -28847,7 +28962,7 @@
             "description": "Errors\n\nBad Request: The request was rejected because of an invalid path parameter.\n"
           }
         },
-        "summary": "[BETA] List Key Stores",
+        "summary": "List Key Stores",
         "tags": [
           "key-store"
         ]
@@ -28885,10 +29000,10 @@
                 }
               }
             },
-            "description": "Errors\n\nName Conflict: The request was rejected because a key store with the same name already exists in the organization.\n\nKey Store Proxy Unhealthy: The request was rejected because the customer-managed XKS proxy failed its health check.\n\nBad Request: The request was rejected because of an invalid request body, path parameter, proxy endpoint, or proxy credentials.\n"
+            "description": "Errors\n\nName Conflict: The request was rejected because a key store with the same name already exists in the organization.\n\nKey Store Proxy Request Failed: The request was rejected because the customer-managed XKS proxy failed its health check, or reported every external key manager as unavailable.\n\nBad Request: The request was rejected because of an invalid request body, path parameter, proxy endpoint, or proxy credentials.\n"
           }
         },
-        "summary": "[BETA] Create Key Store",
+        "summary": "Create Key Store",
         "tags": [
           "key-store"
         ]
@@ -28931,7 +29046,7 @@
             "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nKey Store Is Referenced: The request was rejected because one or more KMS keys reference the key store.\n\nBad Request: The request was rejected because of an invalid path parameter.\n"
           }
         },
-        "summary": "[BETA] Delete Key Store",
+        "summary": "Delete Key Store",
         "tags": [
           "key-store"
         ]
@@ -28972,7 +29087,7 @@
             "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nBad Request: The request was rejected because of an invalid path parameter.\n"
           }
         },
-        "summary": "[BETA] Get Key Store",
+        "summary": "Get Key Store",
         "tags": [
           "key-store"
         ]
@@ -29012,10 +29127,10 @@
                 }
               }
             },
-            "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nKey Store Proxy Unhealthy: The request was rejected because the customer-managed XKS proxy failed its health check.\n\nBad Request: The request was rejected because of an invalid path parameter.\n"
+            "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nKey Store Proxy Request Failed: The request was rejected because the customer-managed XKS proxy failed its health check, or reported every external key manager as unavailable.\n\nBad Request: The request was rejected because of an invalid path parameter.\n"
           }
         },
-        "summary": "[BETA] Connect Key Store",
+        "summary": "Connect Key Store",
         "tags": [
           "key-store"
         ]
@@ -29058,7 +29173,7 @@
             "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nBad Request: The request was rejected because of an invalid path parameter.\n"
           }
         },
-        "summary": "[BETA] Disconnect Key Store",
+        "summary": "Disconnect Key Store",
         "tags": [
           "key-store"
         ]
@@ -29108,10 +29223,10 @@
                 }
               }
             },
-            "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nBad Request: The request was rejected because of an invalid path parameter.\n\nConflict: The request was rejected because the key store was concurrently modified. Retry with the latest state.\n"
+            "description": "Errors\n\nNot Found: The request was rejected because no key store with the given id exists in the organization.\n\nKey Store Proxy Request Failed: The request was rejected because the customer-managed XKS proxy failed its health check, or reported every external key manager as unavailable.\n\nBad Request: The request was rejected because of an invalid path parameter.\n\nConflict: The request was rejected because the key store was concurrently modified. Retry with the latest state.\n"
           }
         },
-        "summary": "[BETA] Update Key Store",
+        "summary": "Update Key Store",
         "tags": [
           "key-store"
         ]
@@ -29182,7 +29297,7 @@
                 }
               }
             },
-            "description": "Errors\n\nName Conflict: The request was rejected because a key with the same name already exists in the target zone.\n\n[BETA] Key Store Not Found: The request was rejected because the specified external key store could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the specified external key store is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed, or because the external key is not enabled or does not support encrypt and decrypt.\n\n[BETA] Key Store State Changed: The request was rejected because the external key store was modified concurrently while the key was being created. The request can be retried.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
+            "description": "Errors\n\nName Conflict: The request was rejected because a key with the same name already exists in the target zone.\n\nKey Store Not Found: The request was rejected because the specified external key store could not be found.\n\nKey Store Disconnected: The request was rejected because the specified external key store is disconnected.\n\nKey Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed, or because the external key is not enabled or does not support encrypt and decrypt.\n\nKey Store State Changed: The request was rejected because the external key store was modified concurrently while the key was being created. The request can be retried.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
           }
         },
         "summary": "Create KMS Key",
@@ -29321,7 +29436,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nInvalid Ciphertext: The request was rejected because the ciphertext is malformed, was not produced by the specified KMS Key, or could not be authenticated (for example, because of a mismatched encryption context).\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nInvalid Ciphertext: The request was rejected because the ciphertext is malformed, was not produced by the specified KMS Key, or could not be authenticated (for example, because of a mismatched encryption context).\n\nKey Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\nKey Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\nKey Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
           }
         },
         "summary": "Decrypt",
@@ -29556,7 +29671,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nKey Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\nKey Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\nKey Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
           }
         },
         "summary": "Encrypt",
@@ -29609,7 +29724,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is only allowed on symmetric keys with usage \"encrypt-decrypt\".\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nInvalid Usage: The request was rejected because the operation is only allowed on symmetric keys with usage \"encrypt-decrypt\".\n\nKey Store Not Found: The request was rejected because the external key store of the specified KMS Key could not be found.\n\nKey Store Disconnected: The request was rejected because the external key store of the specified KMS Key is disconnected.\n\nKey Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n"
           }
         },
         "summary": "Generate Data Encryption Key",
@@ -29748,7 +29863,7 @@
                 }
               }
             },
-            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nNot on Default: The request was rejected because the operation is not allowed on the default key.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nKey Family Mismatch: The request was rejected because the source and destination keys do not belong to the same key family.\n\nInvalid Ciphertext: The request was rejected because the source ciphertext is malformed, was not produced by the source KMS Key, or could not be authenticated (for example, because of a mismatched encryption context).\n\n[BETA] Key Store Not Found: The request was rejected because the external key store of the source or destination KMS Key could not be found.\n\n[BETA] Key Store Disconnected: The request was rejected because the external key store of the source or destination KMS Key is disconnected.\n\n[BETA] Key Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
+            "description": "Errors\n\nKey Not Found: The request was rejected because the specified KMS Key could not be found.\n\nKey is Disabled: The request was rejected because the specified KMS key is disabled.\n\nNot on Default: The request was rejected because the operation is not allowed on the default key.\n\nInvalid Usage: The request was rejected because the operation is not allowed for this key's usage.\n\nInvalid Algorithm: The request was rejected because the specified encryption algorithm does not match the key's cryptographic profile.\n\nKey Family Mismatch: The request was rejected because the source and destination keys do not belong to the same key family.\n\nInvalid Ciphertext: The request was rejected because the source ciphertext is malformed, was not produced by the source KMS Key, or could not be authenticated (for example, because of a mismatched encryption context).\n\nKey Store Not Found: The request was rejected because the external key store of the source or destination KMS Key could not be found.\n\nKey Store Disconnected: The request was rejected because the external key store of the source or destination KMS Key is disconnected.\n\nKey Store Proxy Request Failed: The request was rejected because the request to the external key store proxy failed.\n\nBad Request: The request was rejected because of an invalid request body or path parameter.\n"
           }
         },
         "summary": "Re-encrypt",
@@ -31542,6 +31657,20 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "labels",
+            "required": false,
+            "schema": {
+              "additionalProperties": {
+                "maxLength": 255,
+                "type": "string"
+              },
+              "description": "Labels to filter on, sent as deepObject `labels[<key>]=<value>` query parameters (e.g. `labels[env]=prod`); each key and value is at most 255 characters",
+              "type": "object"
+            },
+            "style": "deepObject"
           }
         ],
         "responses": {
@@ -31582,6 +31711,10 @@
                     "description": "Security Group description",
                     "maxLength": 255,
                     "type": "string"
+                  },
+                  "labels": {
+                    "$ref": "#/components/schemas/labels",
+                    "description": "Resource labels"
                   },
                   "name": {
                     "description": "Security Group name",
@@ -31703,6 +31836,10 @@
                     "description": "Security Group description",
                     "maxLength": 255,
                     "type": "string"
+                  },
+                  "labels": {
+                    "$ref": "#/components/schemas/labels",
+                    "description": "Resource labels"
                   },
                   "name": {
                     "description": "Security Group name",
@@ -34119,6 +34256,7 @@
             "description": "200"
           }
         },
+        "security": [],
         "summary": "List Templates",
         "tags": [
           "template"
@@ -35464,11 +35602,25 @@
             "description": "200"
           }
         },
+        "security": [],
         "summary": "List Zones",
         "tags": [
           "zone"
         ]
       }
+    }
+  },
+  "security": [
+    {
+      "exoscale-auth": []
+    }
+  ],
+  "securitySchemes": {
+    "exoscale-auth": {
+      "description": "Requests are signed using the EXO2-HMAC-SHA256 scheme, see the \"API Request Signature\" topic for the signature format.",
+      "in": "header",
+      "name": "Authorization",
+      "type": "apiKey"
     }
   },
   "servers": [
@@ -35518,7 +35670,7 @@
       "x-weight": 420
     },
     {
-      "description": "[BETA] Operations for KMS External Key Store management.",
+      "description": "Operations for KMS External Key Store management.",
       "name": "key-store",
       "parent": "kms",
       "x-display-name": "External Key Store",
