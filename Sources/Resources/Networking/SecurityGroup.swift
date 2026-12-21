@@ -11,6 +11,8 @@ public extension Exoscale {
         public let rules: [Rule]?
         /// Networks, as CIDRs, treated as members of the group by other groups' rules.
         public let externalSources: [String]?
+        /// The labels attached to the group.
+        public let labels: [String: String]?
 
         /// Creates a security group, for example for previews and tests.
         public init(
@@ -18,17 +20,19 @@ public extension Exoscale {
             name: String? = nil,
             description: String? = nil,
             rules: [Rule]? = nil,
-            externalSources: [String]? = nil
+            externalSources: [String]? = nil,
+            labels: [String: String]? = nil
         ) {
             self.id = id
             self.name = name
             self.description = description
             self.rules = rules
             self.externalSources = externalSources
+            self.labels = labels
         }
 
         enum CodingKeys: String, CodingKey {
-            case id, name, description, rules
+            case id, name, description, rules, labels
             case externalSources = "external-sources"
         }
     }

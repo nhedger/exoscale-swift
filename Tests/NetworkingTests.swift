@@ -6,14 +6,20 @@ import Testing
     Call("list", "GET /security-group", query: ["visibility": "public"], response: "{}") {
         _ = try await $0.securityGroups.list(visibility: .public)
     },
+    Call("list by labels", "GET /security-group", query: ["labels[env]": "prod"], response: "{}") {
+        _ = try await $0.securityGroups.list(labels: ["env": "prod"])
+    },
     Call("get", "GET /security-group/sg-1", response: #"{"id":"sg-1"}"#) {
         _ = try await $0.securityGroups.get(id: "sg-1")
     },
-    Call("create", "POST /security-group", body: #"{"description":"Web","name":"web"}"#) {
-        _ = try await $0.securityGroups.create(name: "web", description: "Web")
+    Call("create", "POST /security-group", body: #"{"description":"Web","labels":{"env":"prod"},"name":"web"}"#) {
+        _ = try await $0.securityGroups.create(name: "web", description: "Web", labels: ["env": "prod"])
     },
     Call("update", "PUT /security-group/sg-1", body: #"{"description":"Public web","name":"web-public"}"#) {
         _ = try await $0.securityGroups.update(id: "sg-1", name: "web-public", description: "Public web")
+    },
+    Call("update labels", "PUT /security-group/sg-1", body: #"{"labels":{"env":"staging"}}"#) {
+        _ = try await $0.securityGroups.update(id: "sg-1", labels: ["env": "staging"])
     },
     Call("delete", "DELETE /security-group/sg-1") { _ = try await $0.securityGroups.delete(id: "sg-1") },
     Call(
@@ -143,7 +149,7 @@ func decodeSecurityGroups() async throws {
             + #"{"id":"r-1","flow-direction":"ingress","protocol":"tcp","start-port":80,"end-port":80,"#
             + #""network":"0.0.0.0/0"},"#
             + #"{"id":"r-2","flow-direction":"egress","protocol":"all","#
-            + #""security-group":{"id":"sg-2","name":"db","visibility":"private"}}]}"#,
+            + #""security-group":{"id":"sg-2","name":"db","visibility":"private"}}],"labels":{"env":"prod"}}"#,
         from: "/security-group/sg-1"
     ) { try await $0.securityGroups.get(id: "sg-1") }
     #expect(group == .init(
@@ -158,7 +164,8 @@ func decodeSecurityGroups() async throws {
                 securityGroup: .init(id: "sg-2", name: "db", visibility: .private)
             )
         ],
-        externalSources: ["198.51.100.0/24"]
+        externalSources: ["198.51.100.0/24"],
+        labels: ["env": "prod"]
     ))
 }
 

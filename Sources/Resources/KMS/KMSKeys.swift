@@ -18,7 +18,7 @@ public extension Exoscale {
         /// Creates a key.
         ///
         /// - Parameters:
-        ///   - name: A name unique within the organization.
+        ///   - name: A name unique within the organization, from 1 to 256 characters.
         ///   - description: The key's description, up to 1,024 characters.
         ///   - usage: What the key is used for.
         ///   - keySpec: The key's algorithm and, for asymmetric keys, its curve or modulus size.

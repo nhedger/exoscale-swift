@@ -91,7 +91,7 @@ func operationWaitsForItself() async throws {
 }
 
 @Test("Operations created in code can't wait for themselves")
-func detachedOperationCantWait() async throws {
+func detachedOperationCantWait() async {
     await #expect(throws: Exoscale.OperationError.detached) {
         try await Exoscale.Operation(id: "op-1", state: .pending).wait()
     }

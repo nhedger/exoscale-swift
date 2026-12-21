@@ -37,11 +37,12 @@ public extension Exoscale {
             )
         }
 
-        /// Retrieves the organization's inference quota (beta).
+        /// Retrieves the organization's inference rate limit multiplier (beta).
         ///
-        /// - Returns: The quota per minute, or `nil` when there is none.
-        public func quotaPerMinute() async throws -> Int? {
-            try await client.send(.get, "/ai/quota", as: InferenceQuota.self).perMinute
+        /// - Returns: The multiplier applied to every public model's rate limits, from above 0 up
+        ///   to 100. A multiplier of 1 keeps the models' default limits.
+        public func rateLimitMultiplier() async throws -> Double? {
+            try await client.send(.get, "/ai/rate-limit", as: InferenceRateLimit.self).multiplier
         }
     }
 
@@ -100,7 +101,7 @@ public extension Exoscale {
         ///   - model: The model to serve, by identifier or name.
         ///   - gpuType: The GPU family, from ``AI/instanceTypes()``.
         ///   - gpuCount: The number of GPUs per replica.
-        ///   - replicas: The number of replicas.
+        ///   - replicas: The number of replicas, from 1 to 100.
         ///   - productName: The product to bill the deployment as, such as `my-product`: up to 256
         ///     lowercase letters and digits, in words joined by single hyphens.
         ///   - inferenceEngineVersion: The inference engine's version.
@@ -128,6 +129,13 @@ public extension Exoscale {
         }
 
         /// Updates a deployment. Only the values passed are changed.
+        ///
+        /// - Parameters:
+        ///   - id: The deployment's identifier.
+        ///   - name: The deployment's new name.
+        ///   - inferenceEngineVersion: The inference engine's version.
+        ///   - inferenceEngineParameters: Extra command-line parameters for the inference engine,
+        ///     replacing the current ones. An empty list removes them all.
         public func update(
             id: String,
             name: String? = nil,
@@ -141,7 +149,8 @@ public extension Exoscale {
             ] as JSONBody)
         }
 
-        /// Changes the number of replicas of a deployment.
+        /// Changes the number of replicas of a deployment, from 0 to 100. With 0, the deployment
+        /// stops serving requests.
         public func scale(id: String, replicas: Int) async throws -> Operation {
             try await client.send(.post, "/ai/deployment/\(id)/scale", body: ["replicas": replicas] as JSONBody)
         }
@@ -227,10 +236,10 @@ public extension Exoscale {
     }
 }
 
-private struct InferenceQuota: Decodable {
-    let perMinute: Int?
+private struct InferenceRateLimit: Decodable {
+    let multiplier: Double?
 
     enum CodingKeys: String, CodingKey {
-        case perMinute = "quota-uom-per-minute"
+        case multiplier = "rate-limit-multiplier"
     }
 }

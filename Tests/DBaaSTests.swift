@@ -212,8 +212,15 @@ func postgresCalls(_ call: Call) async throws {
     ) {
         _ = try await $0.dbaas.valkey.setAccessControl(.init(commands: ["+get"]), forUser: "app", in: "kv-1")
     },
-    Call("Grafana create", "POST /dbaas-grafana/graf", body: #"{"ip-filter":["0.0.0.0/0"],"plan":"hobbyist-2"}"#) {
-        _ = try await $0.dbaas.grafana.create(name: "graf", plan: "hobbyist-2", ipFilter: ["0.0.0.0/0"])
+    Call(
+        "Grafana create",
+        "POST /dbaas-grafana/graf",
+        body: #"{"ip-filter":["0.0.0.0/0"],"plan":"hobbyist-2","version":"12"}"#
+    ) {
+        _ = try await $0.dbaas.grafana.create(name: "graf", plan: "hobbyist-2", version: "12", ipFilter: ["0.0.0.0/0"])
+    },
+    Call("Grafana update", "PUT /dbaas-grafana/graf", body: #"{"version":"13"}"#) {
+        _ = try await $0.dbaas.grafana.update(name: "graf", version: "13")
     },
     Call("Grafana reset password", "PUT /dbaas-grafana/graf/user/avnadmin/password/reset",
          body: #"{"password":"pw"}"#) {

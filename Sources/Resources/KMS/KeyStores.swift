@@ -1,7 +1,7 @@
 import Foundation
 
 public extension Exoscale {
-    /// An external key store: keys held outside Exoscale and reached through a proxy (beta).
+    /// An external key store: keys held outside Exoscale and reached through a proxy.
     struct KeyStore: Hashable, Codable, Sendable {
         /// The key store's identifier.
         public let id: String
@@ -214,7 +214,7 @@ extension Exoscale.KeyStore.Credentials: CustomStringConvertible, CustomDebugStr
 }
 
 public extension Exoscale {
-    /// External key stores, whose keys are held outside Exoscale (beta).
+    /// External key stores, whose keys are held outside Exoscale.
     struct KeyStores: Sendable {
         let client: HTTPClient
 

@@ -27,9 +27,8 @@ public extension Exoscale {
                 query: [
                     "manager-id": instancePoolID,
                     "manager-type": instancePoolID.map { _ in "instance-pool" },
-                    "ip-address": ipAddress,
-                    "labels": labels?.labelFilter
-                ],
+                    "ip-address": ipAddress
+                ].filtering(labels: labels),
                 unwrapping: "instances"
             )
         }
@@ -58,7 +57,8 @@ public extension Exoscale {
         /// Creates an instance.
         ///
         /// - Parameters:
-        ///   - name: The instance's name.
+        ///   - name: The instance's name, also used as its hostname: up to 253 characters, as
+        ///     RFC 1123 allows.
         ///   - instanceTypeID: The instance type, which sets its CPU and memory.
         ///   - templateID: The template to create the instance from.
         ///   - diskSize: The size of the root disk, in GiB, from 10 to 51,200.
@@ -122,7 +122,7 @@ public extension Exoscale {
         ///
         /// - Parameters:
         ///   - id: The instance's identifier.
-        ///   - name: A new name.
+        ///   - name: A new name, also used as the hostname: up to 253 characters, as RFC 1123 allows.
         ///   - labels: New labels, replacing the current ones. Use ``removeLabels(id:)`` to remove
         ///     them all.
         ///   - userData: New base64-encoded cloud-init user data.

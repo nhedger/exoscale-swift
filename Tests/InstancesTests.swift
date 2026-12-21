@@ -104,8 +104,10 @@ func listInstances() async throws {
         "manager-id": "pool-1",
         "manager-type": "instance-pool",
         "ip-address": "203.0.113.10",
-        "labels": "env:prod,tier:web"
+        "labels[env]": "prod",
+        "labels[tier]": "web"
     ])
+    #expect(stub.requests[0].url?.query?.contains("labels%5Benv%5D=prod") == true)
     #expect(stub.requests[1].url?.query == nil)
 }
 
